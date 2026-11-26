@@ -1,0 +1,141 @@
+// Diccionari català / castellano
+const D = {
+  // general
+  appTagline: ['Plataforma d\'avaluació i seguiment esportiu', 'Plataforma de evaluación y seguimiento deportivo'],
+  save: ['Desar', 'Guardar'], cancel: ['Cancel·lar', 'Cancelar'], close: ['Tancar', 'Cerrar'], edit: ['Editar', 'Editar'],
+  delete: ['Eliminar', 'Eliminar'], create: ['Crear', 'Crear'], add: ['Afegir', 'Añadir'], back: ['Tornar', 'Volver'],
+  search: ['Cercar…', 'Buscar…'], all: ['Tots', 'Todos'], none: ['Cap', 'Ninguno'], yes: ['Sí', 'Sí'], no: ['No', 'No'],
+  loading: ['Carregant…', 'Cargando…'], saved: ['Desat', 'Guardado'], saving: ['Desant…', 'Guardando…'], error: ['Error', 'Error'],
+  confirmDelete: ['Segur que vols eliminar-ho? Aquesta acció no es pot desfer.', '¿Seguro que quieres eliminarlo? Esta acción no se puede deshacer.'],
+  actions: ['Accions', 'Acciones'], name: ['Nom', 'Nombre'], date: ['Data', 'Fecha'], status: ['Estat', 'Estado'], filters: ['Filtres', 'Filtros'],
+  empty: ['Encara no hi ha res aquí.', 'Todavía no hay nada aquí.'], optional: ['opcional', 'opcional'], required: ['obligatori', 'obligatorio'],
+  download: ['Descarregar', 'Descargar'], print: ['Imprimir', 'Imprimir'], preview: ['Previsualitzar', 'Previsualizar'], export: ['Exportar', 'Exportar'],
+  logout: ['Tancar sessió', 'Cerrar sesión'], language: ['Idioma', 'Idioma'], details: ['Detall', 'Detalle'], open: ['Obrir', 'Abrir'],
+  // rols
+  role_superadmin: ['Direcció esportiva', 'Dirección deportiva'], role_coordinator: ['Coordinació', 'Coordinación'],
+  role_coach: ['Entrenador/a', 'Entrenador/a'], role_pending: ['Pendent d\'accés', 'Pendiente de acceso'],
+  // nav
+  nav_dashboard: ['Tauler', 'Panel'], nav_teams: ['Equips', 'Equipos'], nav_players: ['Jugadors', 'Jugadores'], nav_evaluate: ['Avaluar', 'Evaluar'],
+  nav_reports: ['Informes', 'Informes'], nav_compare: ['Comparador', 'Comparador'], nav_templates: ['Plantilles', 'Plantillas'],
+  nav_admin: ['Administració', 'Administración'], nav_notifications: ['Notificacions', 'Notificaciones'], nav_profile: ['El meu perfil', 'Mi perfil'],
+  // auth
+  login: ['Entrar', 'Entrar'], register: ['Crear compte', 'Crear cuenta'], email: ['Correu electrònic', 'Correo electrónico'], password: ['Contrasenya', 'Contraseña'],
+  fullName: ['Nom i cognoms', 'Nombre y apellidos'], haveCode: ['Tinc un codi d\'equip', 'Tengo un código de equipo'], haveAccount: ['Ja tinc compte', 'Ya tengo cuenta'],
+  forgot: ['He oblidat la contrasenya', 'He olvidado la contraseña'], resetSent: ['T\'hem enviat un correu per restablir la contrasenya.', 'Te hemos enviado un correo para restablecer la contraseña.'],
+  checkEmail: ['Revisa el teu correu per confirmar el compte i després entra.', 'Revisa tu correo para confirmar la cuenta y después entra.'],
+  accessCode: ['Codi d\'accés', 'Código de acceso'], codeStep: ['Introdueix el codi que t\'ha facilitat la coordinació', 'Introduce el código que te ha facilitado la coordinación'],
+  codeInvalid: ['Codi no vàlid, caducat o revocat.', 'Código no válido, caducado o revocado.'], codeOk: ['Codi acceptat. Benvingut/da!', 'Código aceptado. ¡Bienvenido/a!'],
+  pendingTitle: ['Compte pendent d\'assignació', 'Cuenta pendiente de asignación'],
+  pendingText: ['Introdueix un codi d\'equip (entrenadors) o de coordinació per accedir.', 'Introduce un código de equipo (entrenadores) o de coordinación para acceder.'],
+  bootstrapTitle: ['Configuració inicial', 'Configuración inicial'],
+  bootstrapText: ['Encara no hi ha cap responsable de direcció esportiva. Pots assignar-te aquest rol ara.', 'Todavía no hay ningún responsable de dirección deportiva. Puedes asignarte este rol ahora.'],
+  bootstrapBtn: ['Sóc la direcció esportiva', 'Soy la dirección deportiva'],
+  newPassword: ['Nova contrasenya', 'Nueva contraseña'], setPassword: ['Canviar contrasenya', 'Cambiar contraseña'],
+  privacyNote: ['Aquesta plataforma tracta dades de menors. L\'accés és personal i queda registrat.', 'Esta plataforma trata datos de menores. El acceso es personal y queda registrado.'],
+  // dashboard
+  kpi_teams: ['Equips', 'Equipos'], kpi_players: ['Jugadors', 'Jugadores'], kpi_requested: ['Informes sol·licitats', 'Informes solicitados'],
+  kpi_completed: ['Completats', 'Completados'], kpi_pending: ['Pendents', 'Pendientes'], kpi_toValidate: ['Per validar', 'Por validar'],
+  compliance: ['Compliment', 'Cumplimiento'], complianceByTeam: ['Compliment per equip', 'Cumplimiento por equipo'],
+  upcomingDeadlines: ['Properes dates límit', 'Próximas fechas límite'], pendingValidation: ['Pendents de validar', 'Pendientes de validar'],
+  objectivesReview: ['Objectius pendents de revisió', 'Objetivos pendientes de revisión'], areasEvolution: ['Evolució de les àrees', 'Evolución de las áreas'],
+  myTeams: ['Els meus equips', 'Mis equipos'], myPending: ['Informes que tinc pendents', 'Informes que tengo pendientes'], myDrafts: ['Esborranys', 'Borradores'],
+  hello: ['Hola', 'Hola'], quickEvaluate: ['Fer un informe', 'Hacer un informe'], coachCompliance: ['Compliment per entrenador', 'Cumplimiento por entrenador'],
+  // filtres
+  season: ['Temporada', 'Temporada'], category: ['Categoria', 'Categoría'], team: ['Equip', 'Equipo'], player: ['Jugador/a', 'Jugador/a'], coach: ['Entrenador/a', 'Entrenador/a'],
+  position: ['Posició', 'Posición'], period: ['Període', 'Periodo'], template: ['Plantilla', 'Plantilla'], coordinator: ['Coordinador/a', 'Coordinador/a'],
+  // equips
+  teams: ['Equips', 'Equipos'], newTeam: ['Nou equip', 'Nuevo equipo'], competition: ['Competició', 'Competición'], coaches: ['Cos tècnic', 'Cuerpo técnico'],
+  roster: ['Plantilla de jugadors', 'Plantilla de jugadores'], defaultTemplate: ['Plantilla d\'avaluació', 'Plantilla de evaluación'],
+  teamCode: ['Codi d\'accés per a entrenadors', 'Código de acceso para entrenadores'], expires: ['Caduca', 'Caduca'], noExpiry: ['Sense caducitat', 'Sin caducidad'],
+  renewCode: ['Renovar codi', 'Renovar código'], revokeCode: ['Revocar', 'Revocar'], revoked: ['Revocat', 'Revocado'], expired: ['Caducat', 'Caducado'], uses: ['Usos', 'Usos'],
+  copy: ['Copiar', 'Copiar'], copied: ['Copiat', 'Copiado'], days: ['dies', 'días'],
+  codeHelp: ['L\'entrenador/a crea el seu compte, introdueix aquest codi i queda vinculat a l\'equip. El codi sol no dona accés a cap dada.', 'El entrenador/a crea su cuenta, introduce este código y queda vinculado al equipo. El código por sí solo no da acceso a ningún dato.'],
+  removeCoach: ['Desvincular', 'Desvincular'], requests: ['Sol·licituds d\'informes', 'Solicitudes de informes'], newRequest: ['Sol·licitar informes', 'Solicitar informes'],
+  dueDate: ['Data límit', 'Fecha límite'], note: ['Nota', 'Nota'], done: ['Fets', 'Hechos'], teamStats: ['Estadístiques col·lectives', 'Estadísticas colectivas'],
+  teamAverage: ['Mitjana de l\'equip', 'Media del equipo'], importPlayers: ['Importar Excel / CSV', 'Importar Excel / CSV'], addPlayer: ['Afegir jugador/a', 'Añadir jugador/a'],
+  importHelp: ['Columnes: nom, cognoms, data_naixement (AAAA-MM-DD o DD/MM/AAAA), dorsal, posicio, peu (dreta/esquerra/ambdues)', 'Columnas: nom, cognoms, data_naixement (AAAA-MM-DD o DD/MM/AAAA), dorsal, posicio, peu (dreta/esquerra/ambdues)'],
+  downloadTemplateCsv: ['Descarregar plantilla CSV', 'Descargar plantilla CSV'], imported: ['jugadors importats', 'jugadores importados'],
+  rowsFound: ['files trobades', 'filas encontradas'], confirmImport: ['Importar', 'Importar'], moveTeam: ['Canviar d\'equip', 'Cambiar de equipo'],
+  removeFromTeam: ['Treure de l\'equip', 'Quitar del equipo'], noCoaches: ['Encara no hi ha entrenadors vinculats.', 'Todavía no hay entrenadores vinculados.'],
+  // jugador
+  photo: ['Fotografia', 'Fotografía'], firstName: ['Nom', 'Nombre'], lastName: ['Cognoms', 'Apellidos'], birthDate: ['Data de naixement', 'Fecha de nacimiento'],
+  dorsal: ['Dorsal', 'Dorsal'], mainPosition: ['Posició principal', 'Posición principal'], secondaryPositions: ['Posicions secundàries', 'Posiciones secundarias'],
+  foot: ['Cama dominant', 'Pierna dominante'], foot_right: ['Dreta', 'Derecha'], foot_left: ['Esquerra', 'Izquierda'], foot_both: ['Ambdues', 'Ambas'],
+  joinedSeason: ['Temporada d\'incorporació', 'Temporada de incorporación'], teamHistory: ['Historial d\'equips', 'Historial de equipos'],
+  evalHistory: ['Historial d\'avaluacions', 'Historial de evaluaciones'], staffNotes: ['Observacions del cos tècnic', 'Observaciones del cuerpo técnico'],
+  objectives: ['Objectius individuals', 'Objetivos individuales'], newObjective: ['Nou objectiu', 'Nuevo objetivo'], progress: ['Progrés', 'Progreso'],
+  obj_pending: ['Pendent', 'Pendiente'], obj_in_progress: ['En curs', 'En curso'], obj_achieved: ['Assolit', 'Conseguido'], obj_partial: ['Parcialment assolit', 'Parcialmente conseguido'], obj_not_achieved: ['No assolit', 'No conseguido'],
+  reviewed: ['Revisat', 'Revisado'], markReviewed: ['Marcar revisat', 'Marcar revisado'], confidential: ['Confidencial (només coordinació)', 'Confidencial (solo coordinación)'],
+  addNote: ['Afegir observació', 'Añadir observación'], evolution: ['Evolució', 'Evolución'], latestRadar: ['Darrera avaluació', 'Última evaluación'],
+  strengths: ['Fortaleses', 'Fortalezas'], improvements: ['Aspectes de millora', 'Aspectos de mejora'], age: ['anys', 'años'], archive: ['Arxivar', 'Archivar'],
+  archived: ['Arxivat', 'Archivado'], unarchive: ['Desarxivar', 'Desarchivar'], gdprExport: ['Exportar dades (RGPD)', 'Exportar datos (RGPD)'], gdprDelete: ['Eliminar definitivament (RGPD)', 'Eliminar definitivamente (RGPD)'],
+  noEvaluations: ['Encara no hi ha avaluacions.', 'Todavía no hay evaluaciones.'], players: ['Jugadors', 'Jugadores'], previous: ['Anterior', 'Anterior'],
+  // avaluació
+  newEvaluation: ['Nou informe', 'Nuevo informe'], selectTeam: ['Selecciona l\'equip', 'Selecciona el equipo'], selectPlayer: ['Selecciona el jugador/a', 'Selecciona el jugador/a'],
+  selectTemplate: ['Tipus d\'informe', 'Tipo de informe'], selectPeriod: ['Període d\'avaluació', 'Periodo de evaluación'], start: ['Començar', 'Empezar'],
+  completion: ['Completat', 'Completado'], autosaved: ['Desat automàticament', 'Guardado automáticamente'], offlineSaved: ['Desat al dispositiu (sense connexió)', 'Guardado en el dispositivo (sin conexión)'],
+  observations: ['Observacions', 'Observaciones'], finalAssessment: ['Valoració final', 'Valoración final'], internalNotes: ['Notes internes (no surten a l\'informe de famílies)', 'Notas internas (no salen en el informe de familias)'],
+  saveDraft: ['Desar esborrany', 'Guardar borrador'], submit: ['Enviar a coordinació', 'Enviar a coordinación'], submitValidate: ['Desar i validar', 'Guardar y validar'],
+  nextPlayer: ['Següent jugador', 'Siguiente jugador'], viewResult: ['Veure resultat', 'Ver resultado'], notEvaluated: ['Sense avaluar', 'Sin evaluar'],
+  missingRequired: ['Falten indicadors obligatoris', 'Faltan indicadores obligatorios'], submitted: ['Enviat', 'Enviado'],
+  st_draft: ['Esborrany', 'Borrador'], st_submitted: ['Pendent de validar', 'Pendiente de validar'], st_returned: ['Retornat', 'Devuelto'], st_validated: ['Validat', 'Validado'], st_none: ['Pendent', 'Pendiente'],
+  validate: ['Validar', 'Validar'], returnEval: ['Retornar per modificar', 'Devolver para modificar'], returnReason: ['Motiu de la devolució', 'Motivo de la devolución'],
+  coordinatorComment: ['Valoració de coordinació', 'Valoración de coordinación'], coordinatorEval: ['Avaluació pròpia de coordinació', 'Evaluación propia de coordinación'],
+  author: ['Autor/a', 'Autor/a'], score: ['Puntuació', 'Puntuación'], overall: ['Global', 'Global'], evaluatedBy: ['Avaluat per', 'Evaluado por'],
+  validatedBy: ['Validat per', 'Validado por'], continueEval: ['Continuar', 'Continuar'], allDone: ['Tots els jugadors avaluats!', '¡Todos los jugadores evaluados!'],
+  compareWith: ['Comparar amb', 'Comparar con'], prevEval: ['Avaluació anterior', 'Evaluación anterior'], coachVsCoord: ['Entrenador vs coordinació', 'Entrenador vs coordinación'],
+  periodsCompare: ['Períodes de la temporada', 'Periodos de la temporada'], current: ['Actual', 'Actual'], evaluation: ['Avaluació', 'Evaluación'],
+  familySummary: ['Resum per a la família', 'Resumen para la familia'], deleteDraft: ['Eliminar esborrany', 'Eliminar borrador'],
+  // IA
+  aiAssist: ['Assistent de redacció IA', 'Asistente de redacción IA'], aiGenerate: ['Generar proposta', 'Generar propuesta'],
+  aiNote: ['La IA només redacta a partir de les valoracions introduïdes. No modifica puntuacions ni fa diagnòstics. Revisa el text abans de desar.', 'La IA solo redacta a partir de las valoraciones introducidas. No modifica puntuaciones ni hace diagnósticos. Revisa el texto antes de guardar.'],
+  aiApply: ['Aplicar als camps', 'Aplicar a los campos'], aiUnavailable: ['L\'assistent IA no està configurat encara.', 'El asistente IA no está configurado todavía.'],
+  aiObjectives: ['Objectius proposats', 'Objetivos propuestos'], aiImprove: ['Millorar redacció', 'Mejorar redacción'],
+  // informe PDF
+  pdfFamily: ['Informe per a famílies', 'Informe para familias'], pdfInternal: ['Informe intern', 'Informe interno'],
+  reportTitle: ['Informe d\'avaluació del jugador', 'Informe de evaluación del jugador'], evalSummary: ['Resum de l\'avaluació', 'Resumen de la evaluación'],
+  detailed: ['Valoracions detallades', 'Valoraciones detalladas'], responsibleCoach: ['Entrenador/a responsable', 'Entrenador/a responsable'],
+  coordValidation: ['Validació de coordinació', 'Validación de coordinación'], pendingValidationShort: ['Pendent de validació', 'Pendiente de validación'],
+  printHint: ['Per descarregar en PDF, tria "Desar com a PDF" al diàleg d\'impressió.', 'Para descargar en PDF, elige "Guardar como PDF" en el diálogo de impresión.'],
+  level: ['Nivell', 'Nivel'], teamReport: ['Informe col·lectiu', 'Informe colectivo'],
+  // comparador
+  compareTitle: ['Comparador de jugadors', 'Comparador de jugadores'], comparePick: ['Selecciona fins a 4 jugadors avaluats amb la mateixa plantilla', 'Selecciona hasta 4 jugadores evaluados con la misma plantilla'],
+  differential: ['Fortaleses diferencials', 'Fortalezas diferenciales'], internalUse: ['Ús intern', 'Uso interno'], byIndicator: ['Per indicadors', 'Por indicadores'],
+  // plantilles
+  templates: ['Plantilles d\'avaluació', 'Plantillas de evaluación'], newTemplate: ['Nova plantilla', 'Nueva plantilla'], version: ['Versió', 'Versión'],
+  blocks: ['Blocs', 'Bloques'], block: ['Bloc', 'Bloque'], addBlock: ['Afegir bloc', 'Añadir bloque'], indicators: ['Indicadors', 'Indicadores'], addIndicator: ['Afegir indicador', 'Añadir indicador'],
+  subsection: ['Subapartat', 'Subapartado'], description: ['Descripció', 'Descripción'], weight: ['Ponderació', 'Ponderación'], type: ['Tipus', 'Tipo'],
+  type_rubric: ['Rúbrica (nivells descrits)', 'Rúbrica (niveles descritos)'], type_scale: ['Escala numèrica', 'Escala numérica'], type_choice: ['Resposta seleccionable', 'Respuesta seleccionable'],
+  type_check: ['Casella (sí/no)', 'Casilla (sí/no)'], type_text: ['Text breu (sense puntuació)', 'Texto breve (sin puntuación)'],
+  levels: ['Nivells', 'Niveles'], addLevel: ['Afegir nivell', 'Añadir nivel'], options: ['Opcions', 'Opciones'], addOption: ['Afegir opció', 'Añadir opción'],
+  min: ['Mínim', 'Mínimo'], max: ['Màxim', 'Máximo'], onlyPositions: ['Només per a posicions', 'Solo para posiciones'], onlyCategories: ['Només per a categories', 'Solo para categorías'],
+  templateCategories: ['Categories on s\'aplica', 'Categorías donde se aplica'], publishVersion: ['Desar com a nova versió', 'Guardar como nueva versión'],
+  saveVersion: ['Desar canvis', 'Guardar cambios'], versionLocked: ['Aquesta versió ja té avaluacions: els canvis es desaran com a versió nova i l\'historial es conserva.', 'Esta versión ya tiene evaluaciones: los cambios se guardarán como versión nueva y el historial se conserva.'],
+  duplicate: ['Duplicar', 'Duplicar'], active: ['Activa', 'Activa'], inactive: ['Inactiva', 'Inactiva'], up: ['Pujar', 'Subir'], down: ['Baixar', 'Bajar'],
+  textFields: ['Camps de text de l\'informe', 'Campos de texto del informe'], preview2: ['Vista prèvia', 'Vista previa'],
+  // admin
+  seasons: ['Temporades', 'Temporadas'], categories: ['Categories', 'Categorías'], periods: ['Períodes d\'avaluació', 'Periodos de evaluación'],
+  users: ['Usuaris i permisos', 'Usuarios y permisos'], settings: ['Configuració i RGPD', 'Configuración y RGPD'], activity: ['Registre d\'activitat', 'Registro de actividad'],
+  isCurrent: ['Actual', 'Actual'], setCurrent: ['Marcar actual', 'Marcar actual'], startDate: ['Inici', 'Inicio'], endDate: ['Fi', 'Fin'],
+  kind_initial: ['Inicial', 'Inicial'], kind_first: ['Primera', 'Primera'], kind_second: ['Segona', 'Segunda'], kind_final: ['Final', 'Final'], kind_extra: ['Extraordinària', 'Extraordinaria'],
+  coordinatorCode: ['Codi de coordinació', 'Código de coordinación'], genCoordCode: ['Generar codi per a un coordinador/a', 'Generar código para un coordinador/a'],
+  coordCodeHelp: ['Comparteix-lo amb la persona; en registrar-se i introduir-lo, rebrà el rol de coordinació. Caduca en 7 dies i serveix una sola vegada.', 'Compártelo con la persona; al registrarse e introducirlo, recibirá el rol de coordinación. Caduca en 7 días y sirve una sola vez.'],
+  role: ['Rol', 'Rol'], deactivate: ['Desactivar', 'Desactivar'], activate: ['Activar', 'Activar'], retention: ['Conservació de dades de jugadors arxivats (anys)', 'Conservación de datos de jugadores archivados (años)'],
+  purge: ['Eliminar arxivats fora de termini', 'Eliminar archivados fuera de plazo'], purged: ['jugadors eliminats', 'jugadores eliminados'],
+  gdprInfo: ['Les dades es guarden a la UE (París), amb accés per rol aplicat al servidor, fotos privades amb enllaços temporals i registre d\'accessos i canvis.', 'Los datos se guardan en la UE (París), con acceso por rol aplicado en el servidor, fotos privadas con enlaces temporales y registro de accesos y cambios.'],
+  aiKeyHelp: ['Per activar l\'assistent IA cal afegir la clau ANTHROPIC_API_KEY als secrets de les funcions de Supabase.', 'Para activar el asistente IA hay que añadir la clave ANTHROPIC_API_KEY a los secretos de las funciones de Supabase.'],
+  // notificacions
+  markAllRead: ['Marcar tot com a llegit', 'Marcar todo como leído'], noNotifications: ['No tens notificacions.', 'No tienes notificaciones.'],
+  dueSoon: ['Venç aviat', 'Vence pronto'], overdue: ['Vençut', 'Vencido'],
+};
+
+let lang = (() => { try { return localStorage.getItem('jpr_lang') || 'ca'; } catch { return 'ca'; } })();
+export const getLang = () => lang;
+export function setLang(l) { lang = l; try { localStorage.setItem('jpr_lang', l); } catch {} document.documentElement.lang = l; }
+export function t(key) { const e = D[key]; if (!e) return key; return lang === 'es' ? e[1] : e[0]; }
+
+export const POSITIONS = {
+  GK: ['Porter/a', 'Portero/a'], CB: ['Central', 'Central'], FB: ['Lateral', 'Lateral'], DM: ['Migcentre defensiu', 'Mediocentro defensivo'],
+  CM: ['Interior', 'Interior'], AM: ['Mitjapunta', 'Mediapunta'], W: ['Extrem', 'Extremo'], ST: ['Davanter/a', 'Delantero/a'],
+};
+export const posLabel = (p) => POSITIONS[p] ? POSITIONS[p][lang === 'es' ? 1 : 0] : (p || '—');
