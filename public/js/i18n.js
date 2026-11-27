@@ -148,6 +148,9 @@ const D = {
   aiValLoading: ['Redactant la valoració…', 'Redactando la valoración…'], aiValError: ['No s\'ha pogut generar la valoració. Torna-ho a provar.', 'No se ha podido generar la valoración. Vuelve a intentarlo.'],
   aiValNeedAnswers: ['Marca primer alguns indicadors.', 'Marca primero algunos indicadores.'],
   createObjectives: ['Crear aquests objectius', 'Crear estos objetivos'], objectivesCreated: ['Objectius creats', 'Objetivos creados'],
+  radarAxes: ['Eixos del gràfic de radar', 'Ejes del gráfico de radar'], radarAxis: ['Eix del radar', 'Eje del radar'], addAxis: ['Afegir eix', 'Añadir eje'],
+  radarHelp: ['Defineix les puntes del gràfic d\'aranya i assigna cada indicador a un eix. Si no n\'hi ha, el gràfic usa els blocs.', 'Define las puntas del gráfico de araña y asigna cada indicador a un eje. Si no hay, el gráfico usa los bloques.'],
+  radarMin: ['Calen almenys 3 eixos; mentrestant s\'usen els blocs.', 'Hacen falta al menos 3 ejes; mientras tanto se usan los bloques.'],
   moreNotes: ['Notes i observacions', 'Notas y observaciones'],
 };
 

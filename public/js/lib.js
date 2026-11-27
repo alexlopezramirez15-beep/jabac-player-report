@@ -90,6 +90,7 @@ export function normalize(ind, v) {
 }
 export function computeScores(structure, answers, player, categoryId) {
   const blocks = {}; let tw = 0, ts = 0, req = 0, reqDone = 0, all = 0, allDone = 0;
+  const groups = {}; // eixos del radar (si la plantilla en defineix)
   for (const b of structure?.blocks || []) {
     let w = 0, s = 0;
     for (const ind of b.indicators || []) {
@@ -99,11 +100,15 @@ export function computeScores(structure, answers, player, categoryId) {
       if (ind.type !== 'text') { all++; if (answered) allDone++; }
       if (ind.required) { req++; if (answered) reqDone++; }
       const n = normalize(ind, v);
-      if (n !== null) { const iw = +ind.weight || 1; w += iw; s += n * iw; }
+      if (n !== null) {
+        const iw = +ind.weight || 1; w += iw; s += n * iw;
+        if (ind.radar) { const g = groups[ind.radar] || (groups[ind.radar] = { w: 0, s: 0 }); g.w += iw; g.s += n * iw; }
+      }
     }
     blocks[b.id] = w ? +(s / w).toFixed(2) : null;
     if (w) { const bw = +b.weight || 1; tw += bw; ts += blocks[b.id] * bw; }
   }
+  for (const r of structure?.radar || []) blocks[r.id] = groups[r.id]?.w ? +(groups[r.id].s / groups[r.id].w).toFixed(2) : null;
   const denom = req || all;
   const completion = denom ? Math.round(((req ? reqDone : allDone) / denom) * 100) : 0;
   return { blocks, overall: tw ? +(ts / tw).toFixed(2) : null, completion, missingRequired: req - reqDone };
@@ -262,7 +267,8 @@ export function useAsync(fn, deps) {
   useEffect(() => { reload(); }, [reload]);
   return [st, reload];
 }
-export function axesFor(structure) { return (structure?.blocks || []).map((b) => ({ id: b.id, label: titleCase(b.name) })); }
+export function axesFor(structure) { const src = structure?.radar?.length >= 3 ? structure.radar : (structure?.blocks || []); return src.map((b) => ({ id: b.id, label: titleCase(b.name) })); }
+export function blockAxes(structure) { return (structure?.blocks || []).map((b) => ({ id: b.id, label: titleCase(b.name) })); }
 export function titleCase(s) { if (!s) return ''; if (s !== s.toUpperCase()) return s; return s.toLowerCase().replace(/(^|[\s\-'’(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(De|I|D'|La|Les|El|Els)\b/g, (m) => m.toLowerCase()).replace(/^(.)/, (m) => m.toUpperCase()); }
 export function teamAverage(evals, blockIds) {
   const out = {}; for (const id of blockIds) { const vals = evals.map((e) => e.scores?.[id]).filter((v) => v !== null && v !== undefined); out[id] = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null; } return out;

@@ -79,6 +79,13 @@ export function TemplateEditor({ id }) {
         <${Field} label=${t('description')}><input value=${meta.description} onInput=${(e) => { setMeta({ ...meta, description: e.target.value }); setDirty(true); }} /></${Field}></div>
       <div class="field"><span>${t('templateCategories')}</span><div class="chips">${refs.categories.map((c) => html`<button type="button" class=${cls('chip', meta.category_ids.includes(c.id) && 'on')} onClick=${() => { const set = new Set(meta.category_ids); set.has(c.id) ? set.delete(c.id) : set.add(c.id); setMeta({ ...meta, category_ids: [...set] }); setDirty(true); }}>${c.name}</button>`)}</div></div>
     </section>
+    <section class="card">
+      <h2>${Icon('radar')} ${t('radarAxes')}</h2>
+      <p class="muted small">${t('radarHelp')}</p>
+      <div class="radar-axes">${(s.radar || []).map((r, ri) => html`<div class="lv-edit"><span class="bn">${ri + 1}</span><input value=${r.name} onInput=${(e) => upd((n) => { n.radar[ri].name = e.target.value; })} /><small class="muted nowrap">${s.blocks.reduce((a, b) => a + b.indicators.filter((i) => i.radar === r.id).length, 0)} ${t('indicators').toLowerCase()}</small><button class="icon-btn danger" onClick=${() => upd((n) => { const id = n.radar[ri].id; n.radar.splice(ri, 1); n.blocks.forEach((b) => b.indicators.forEach((i) => { if (i.radar === id) delete i.radar; })); })}>${Icon('x', 16)}</button></div>`)}</div>
+      <button class="btn sm" onClick=${() => upd((n) => { n.radar = n.radar || []; n.radar.push({ id: 'r' + uid(), name: '' }); })}>${Icon('plus', 16)} ${t('addAxis')}</button>
+      ${(s.radar || []).length && (s.radar || []).length < 3 ? html`<p class="form-msg">${t('radarMin')}</p>` : null}
+    </section>
     ${preview ? html`<section class="card"><h2>${t('preview2')}</h2>${s.blocks.map((b) => html`<h3>${titleCase(b.name)}</h3>${b.indicators.map((i) => html`<${IndicatorInput} ind=${i} value=${undefined} onChange=${() => {}} />`)}`)}</section>` : null}
     ${s.blocks.map((b, bi) => html`<section class="card builder-block">
       <div class="bb-head">
@@ -91,13 +98,13 @@ export function TemplateEditor({ id }) {
       </div>
       <div class="bb-inds">${b.indicators.map((ind, ii) => { const open = openInd === ind.id; return html`<div class=${cls('bi', open && 'open')}>
         <div class="bi-head" onClick=${() => setOpenInd(open ? null : ind.id)}>
-          <b>${ind.name || '—'}</b><small>${t('type_' + ind.type)}${ind.required ? ' · *' : ''}${ind.weight !== 1 ? ' · ×' + ind.weight : ''}${ind.positions?.length ? ' · ' + ind.positions.map(posLabel).join(', ') : ''}${ind.subsection ? ' · ' + ind.subsection : ''}</small>
+          <b>${ind.name || '—'}</b><small>${t('type_' + ind.type)}${ind.required ? ' · *' : ''}${ind.weight !== 1 ? ' · ×' + ind.weight : ''}${ind.positions?.length ? ' · ' + ind.positions.map(posLabel).join(', ') : ''}${ind.subsection ? ' · ' + ind.subsection : ''}${ind.radar ? ' · ◎ ' + ((s.radar || []).find((r) => r.id === ind.radar)?.name || '') : ''}</small>
           <span class="grow"></span>
           <button class="icon-btn" onClick=${(e) => { e.stopPropagation(); upd((n) => move(n.blocks[bi].indicators, ii, -1)); }}>${Icon('up', 16)}</button>
           <button class="icon-btn" onClick=${(e) => { e.stopPropagation(); upd((n) => move(n.blocks[bi].indicators, ii, 1)); }}>${Icon('down', 16)}</button>
           <button class="icon-btn danger" onClick=${(e) => { e.stopPropagation(); confirm(t('confirmDelete')) && upd((n) => n.blocks[bi].indicators.splice(ii, 1)); }}>${Icon('trash', 16)}</button>
         </div>
-        ${open ? html`<${IndEditor} ind=${ind} refs=${refs} onChange=${(fn) => upd((n) => fn(n.blocks[bi].indicators[ii]))} />` : null}
+        ${open ? html`<${IndEditor} ind=${ind} refs=${refs} radar=${s.radar || []} onChange=${(fn) => upd((n) => fn(n.blocks[bi].indicators[ii]))} />` : null}
       </div>`; })}</div>
       <button class="btn sm" onClick=${() => { const ni = newInd(); upd((n) => n.blocks[bi].indicators.push(ni)); setOpenInd(ni.id); }}>${Icon('plus', 16)} ${t('addIndicator')}</button>
     </section>`)}
@@ -105,7 +112,7 @@ export function TemplateEditor({ id }) {
   </div>`;
 }
 
-function IndEditor({ ind, refs, onChange }) {
+function IndEditor({ ind, refs, radar, onChange }) {
   const set = (k, v) => onChange((x) => { x[k] = v; });
   const setType = (tp) => onChange((x) => {
     x.type = tp;
@@ -121,6 +128,7 @@ function IndEditor({ ind, refs, onChange }) {
       <${Field} label=${t('weight')}><input type="number" min="0" step="0.5" value=${ind.weight ?? 1} onInput=${(e) => set('weight', +e.target.value)} /></${Field}>
       <label class="check pad"><input type="checkbox" checked=${!!ind.required} onChange=${(e) => set('required', e.target.checked)} /> ${t('required')}</label></div>
     <${Field} label=${t('description')} hint=${t('optional')}><input value=${ind.description || ''} onInput=${(e) => set('description', e.target.value || undefined)} /></${Field}>
+    ${radar.length ? html`<${Field} label=${t('radarAxis')}><${Select} value=${ind.radar} onChange=${(v) => set('radar', v || undefined)} placeholder="—" options=${radar.map((r) => ({ value: r.id, label: r.name || '—' }))} /></${Field}>` : null}
     ${ind.type === 'rubric' ? html`<div class="field"><span>${t('levels')}</span>${(ind.levels || []).map((l, k) => html`<div class="lv-edit"><input type="number" class="num-in" value=${l.value} onInput=${(e) => onChange((x) => { x.levels[k].value = +e.target.value; })} /><textarea rows="2" value=${l.label} onInput=${(e) => onChange((x) => { x.levels[k].label = e.target.value; })}></textarea><button class="icon-btn" onClick=${() => onChange((x) => x.levels.splice(k, 1))}>${Icon('x', 16)}</button></div>`)}
       <button class="btn sm ghost" onClick=${() => onChange((x) => x.levels.push({ value: (x.levels.at(-1)?.value || 0) + 1, label: '' }))}>${Icon('plus', 14)} ${t('addLevel')}</button></div>` : null}
     ${ind.type === 'scale' ? html`<div class="row2"><${Field} label=${t('min')}><input type="number" value=${ind.min ?? 1} onInput=${(e) => set('min', +e.target.value)} /></${Field}><${Field} label=${t('max')}><input type="number" value=${ind.max ?? 10} onInput=${(e) => set('max', +e.target.value)} /></${Field}></div>` : null}

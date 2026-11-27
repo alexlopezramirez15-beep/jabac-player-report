@@ -558,3 +558,5 @@ textarea.internal { background: #fbfaf5; border-style: dashed; }
   .ct-head h2 { font-size: 28px; }
   .cc-l code { font-size: 30px; }
 }
+.radar-axes { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.radar-axes .lv-edit { align-items: center; margin: 0; }
