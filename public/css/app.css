@@ -580,3 +580,11 @@ textarea.internal { background: #fbfaf5; border-style: dashed; }
   .print-bar b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 .print-root.capturing .a4 { zoom: 1 !important; box-shadow: none; }
+
+@media (max-width: 560px) {
+  .eval-foot { gap: 6px; }
+  .eval-foot .grow { display: none; }
+  .eval-foot .btn { flex: 1 1 0; min-width: 0; padding: 9px 6px; font-size: 13.5px; white-space: normal; line-height: 1.15; }
+  .eval-foot .btn.ghost { flex: 0 0 44px; font-size: 0; gap: 0; }
+  .eval-foot .btn.ghost .ic { width: 20px; height: 20px; }
+}

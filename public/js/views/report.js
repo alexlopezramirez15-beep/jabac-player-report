@@ -28,6 +28,13 @@ async function buildPdf(fileName, setBusy) {
     for (const el of pages) {
       const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, windowWidth: 1100 });
       const pxPerMm = canvas.width / 210; const pageH = Math.round(297 * pxPerMm);
+      const hMm = canvas.height / pxPerMm;
+      if (hMm <= 297 * 1.25) { // una mica més llarga que un A4: s'encaixa reduint-la, sense partir-la
+        const scale = Math.min(1, 297 / hMm); const w = 210 * scale;
+        if (!first) pdf.addPage(); first = false;
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', (210 - w) / 2, 0, w, hMm * scale);
+        continue;
+      }
       for (let y = 0; y < canvas.height - 4; y += pageH) {
         const h = Math.min(pageH, canvas.height - y);
         const slice = document.createElement('canvas'); slice.width = canvas.width; slice.height = h;
