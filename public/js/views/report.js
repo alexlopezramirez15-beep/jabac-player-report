@@ -1,12 +1,59 @@
-import { html, useState, useEffect, sb, q, t, useAsync, Loading, Icon, PlayerPhoto, fmtDate, fullName, age, posLabel, getVersion, Radar, Legend, LineChart, axesFor, ScorePill, titleCase, answerLabel, indicatorApplies, normalize, teamAverage, fmtScore, scoreColor, strengthsAndImprovements, isCoach, logAction } from '../lib.js';
+import { html, useState, useEffect, sb, q, t, toast, downloadFile, useAsync, Loading, Icon, PlayerPhoto, fmtDate, fullName, age, posLabel, getVersion, Radar, Legend, LineChart, axesFor, ScorePill, titleCase, answerLabel, indicatorApplies, normalize, teamAverage, fmtScore, scoreColor, strengthsAndImprovements, isCoach, logAction } from '../lib.js';
 import { CLUB_NAME } from '../config.js';
 import { LevelDots } from './evaluation.js';
 
-function PrintBar({ title }) {
+// Ajusta les pàgines A4 a l'amplada de la pantalla (mòbil/tauleta)
+function useFit() {
+  useEffect(() => {
+    const f = () => { const w = Math.min(window.innerWidth, document.documentElement.clientWidth || 9999); const fit = Math.min(1, (w - 16) / 794); document.documentElement.style.setProperty('--fit', fit.toFixed(4)); };
+    f(); addEventListener('resize', f); return () => { removeEventListener('resize', f); document.documentElement.style.removeProperty('--fit'); };
+  }, []);
+}
+
+// Genera un PDF A4 real (no depèn de la impressió del navegador, que al mòbil descol·loca el disseny)
+async function buildPdf(fileName, setBusy) {
+  setBusy(true);
+  const root = document.querySelector('.print-root');
+  root.classList.add('capturing');
+  try {
+    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+      import('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/+esm'),
+      import('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/+esm'),
+    ]);
+    await document.fonts?.ready;
+    await new Promise((r) => setTimeout(r, 120));
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    const pages = [...root.querySelectorAll('.a4')];
+    let first = true;
+    for (const el of pages) {
+      const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, windowWidth: 1100 });
+      const pxPerMm = canvas.width / 210; const pageH = Math.round(297 * pxPerMm);
+      for (let y = 0; y < canvas.height - 4; y += pageH) {
+        const h = Math.min(pageH, canvas.height - y);
+        const slice = document.createElement('canvas'); slice.width = canvas.width; slice.height = h;
+        slice.getContext('2d').drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+        if (!first) pdf.addPage(); first = false;
+        pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, h / pxPerMm);
+      }
+    }
+    const blob = pdf.output('blob');
+    const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const file = new File([blob], fileName, { type: 'application/pdf' });
+    if (mobile && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: fileName }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+    downloadFile(fileName, blob, 'application/pdf');
+  } catch (e) { console.error(e); toast(t('error'), 'error'); }
+  finally { root.classList.remove('capturing'); setBusy(false); }
+}
+
+function PrintBar({ title, fileName }) {
+  const [busy, setBusy] = useState(false);
+  useFit();
   return html`<div class="print-bar no-print">
-    <button class="btn" onClick=${() => (history.length > 1 ? history.back() : window.close())}>${Icon('back')} ${t('back')}</button>
-    <b>${title}</b><span class="muted">${t('printHint')}</span>
-    <button class="btn primary" onClick=${() => window.print()}>${Icon('download')} PDF / ${t('print')}</button></div>`;
+    <button class="btn" onClick=${() => (history.length > 1 ? history.back() : window.close())} aria-label=${t('back')}>${Icon('back')}<span class="hide-sm">${t('back')}</span></button>
+    <b>${title}</b><span class="grow"></span>
+    <button class="btn hide-sm" onClick=${() => window.print()}>${t('print')}</button>
+    <button class="btn primary" disabled=${busy} onClick=${() => buildPdf(fileName, setBusy)}>${busy ? html`<span class="spinner"></span>` : Icon('download')} PDF</button>
+    ${busy ? html`<div class="pdf-busy"><span class="spinner"></span>${t('loading')}</div>` : null}</div>`;
 }
 
 function Letterhead({ subtitle }) {
@@ -45,7 +92,7 @@ export function ReportPrint({ id, mode }) {
   const objs = objectives.filter((o) => o.evaluation_id === ev.id || !['achieved', 'not_achieved'].includes(o.status)).slice(0, 6);
   const evoSeries = [{ name: t('overall'), values: [...hist.map((h) => h.overall)], color: '#111' }, ...ver.structure.blocks.map((b, i) => ({ name: titleCase(b.name), values: hist.map((h) => h.scores?.[b.id] ?? null), color: ['#8a8f98', '#c8102e', '#2f6fb3', '#1f8a5b', '#b7791f'][i % 5], dash: '4 3' }))];
   return html`<div class="print-root">
-    <${PrintBar} title=${internal ? t('pdfInternal') : t('pdfFamily')} />
+    <${PrintBar} title=${internal ? t('pdfInternal') : t('pdfFamily')} fileName=${`Informe_${(p.first_name + '_' + (p.last_name || '')).replace(/\s+/g, '_')}_${ev.eval_date}${internal ? '_intern' : ''}.pdf`} />
     <article class="a4">
       <${Letterhead} subtitle=${internal ? t('pdfInternal') : t('reportTitle')} />
       ${internal ? html`<div class="conf-band">${Icon('lock', 12)} ${t('internalUse')} — CONFIDENCIAL</div>` : null}
@@ -119,7 +166,7 @@ export function TeamReportPrint({ id, q: qs }) {
   const { team, evals, ver } = st.data;
   const latest = Object.values(evals.reduce((m, e) => { m[e.player_id] = e; return m; }, {})).sort((a, b) => (b.overall || 0) - (a.overall || 0));
   const axes = axesFor(ver?.structure); const avg = teamAverage(latest, axes.map((a) => a.id));
-  return html`<div class="print-root"><${PrintBar} title=${t('teamReport')} />
+  return html`<div class="print-root"><${PrintBar} title=${t('teamReport')} fileName=${`Informe_equip_${team.name.replace(/\s+/g, '_')}.pdf`} />
     <article class="a4">
       <${Letterhead} subtitle=${t('teamReport')} />
       <div class="conf-band">${Icon('lock', 12)} ${t('internalUse')}</div>

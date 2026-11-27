@@ -500,7 +500,6 @@ textarea.internal { background: #fbfaf5; border-style: dashed; }
   .obj { grid-template-columns: 1fr; gap: 8px; }
   .hide-sm { display: none; }
   .ph-main h1 { font-size: 32px; }
-  .print-root { padding-top: 120px; } .print-bar { flex-wrap: wrap; } .a4 { transform-origin: top center; zoom: .46; }
 }
 @media (max-width: 560px) {
   h1 { font-size: 28px; }
@@ -560,3 +559,24 @@ textarea.internal { background: #fbfaf5; border-style: dashed; }
 }
 .radar-axes { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
 .radar-axes .lv-edit { align-items: center; margin: 0; }
+
+/* ---------- actuar com un altre usuari ---------- */
+.imp-bar { position: fixed; top: 0; left: 0; right: 0; height: 42px; z-index: 90; display: flex; align-items: center; justify-content: center; gap: 12px; background: #c8102e; color: #fff; font-size: 14px; padding: 0 12px; }
+.imp-bar .btn { background: #fff; color: #c8102e; border-color: #fff; min-height: 30px; }
+.impersonating .side { top: 42px; }
+.impersonating .main { padding-top: 42px; }
+.impersonating .topbar { top: 42px; }
+.impersonating .eval-head { top: 100px; }
+@media (max-width: 560px) { .imp-bar { font-size: 12.5px; justify-content: space-between; } }
+
+/* ---------- PDF: vista ajustada al mòbil i captura ---------- */
+.print-bar .grow { flex: 1; }
+.pdf-busy { position: fixed; inset: 0; background: rgba(11,11,12,.6); color: #fff; display: grid; place-items: center; align-content: center; gap: 12px; font-weight: 600; z-index: 50; }
+.pdf-busy .spinner { width: 34px; height: 34px; border-color: rgba(255,255,255,.3); border-top-color: #fff; }
+@media screen and (max-width: 860px) {
+  .print-root { padding: 68px 8px 24px; gap: 12px; align-items: flex-start; }
+  .print-root .a4 { zoom: var(--fit, .45); margin: 0 auto; }
+  .print-bar { padding: 10px 12px; gap: 8px; }
+  .print-bar b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+.print-root.capturing .a4 { zoom: 1 !important; box-shadow: none; }

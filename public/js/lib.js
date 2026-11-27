@@ -66,7 +66,7 @@ export function PlayerPhoto({ player, size = 44 }) {
   useEffect(() => { let on = true; photoUrl(player?.photo_path).then((u) => on && setUrl(u)); return () => { on = false; }; }, [player?.photo_path]);
   const ini = ((player?.first_name || '?')[0] + (player?.last_name || '')[0] || '').toUpperCase();
   return html`<div class="avatar" style=${`width:${size}px;height:${size}px;font-size:${size * 0.36}px`}>
-    ${url ? html`<img src=${url} alt="" />` : html`<span>${ini}</span>`}</div>`;
+    ${url ? html`<img src=${url} alt="" crossorigin="anonymous" />` : html`<span>${ini}</span>`}</div>`;
 }
 
 // ---------- Puntuació ----------
@@ -116,7 +116,7 @@ export function computeScores(structure, answers, player, categoryId) {
 export const scoreColor = (v) => v === null || v === undefined ? 'var(--muted)' : v >= 8 ? 'var(--lv4)' : v >= 6 ? 'var(--lv3)' : v >= 4 ? 'var(--lv2)' : 'var(--lv1)';
 
 // ---------- Gràfic de radar (SVG) ----------
-export const SERIES_COLORS = ['var(--ink)', '#8a8f98', '#c8102e', '#2f6fb3', '#1f8a5b'];
+export const SERIES_COLORS = ['#0b0b0c', '#8a8f98', '#c8102e', '#2f6fb3', '#1f8a5b'];
 export function Radar({ axes, series, size = 320, max = 10, showValues = true }) {
   // axes: [{id,label}] ; series: [{name, values:{id:v}, color, dash}]
   const n = axes.length; const cx = size / 2, cy = size / 2, r = size / 2 - 62;
@@ -125,8 +125,8 @@ export function Radar({ axes, series, size = 320, max = 10, showValues = true })
   const pt = (i, v) => [cx + Math.cos(ang(i)) * r * (v / max), cy + Math.sin(ang(i)) * r * (v / max)];
   const rings = [2.5, 5, 7.5, 10];
   return html`<svg class="radar" viewBox=${`0 0 ${size} ${size}`} role="img" aria-label="Radar">
-    ${rings.map((rv) => html`<polygon points=${axes.map((_, i) => pt(i, rv).join(',')).join(' ')} class="radar-ring" />`)}
-    ${axes.map((a, i) => { const [x, y] = pt(i, max); return html`<line x1=${cx} y1=${cy} x2=${x} y2=${y} class="radar-axis" />`; })}
+    ${rings.map((rv) => html`<polygon points=${axes.map((_, i) => pt(i, rv).join(',')).join(' ')} class="radar-ring" fill="none" stroke="#dcdcd8" stroke-width="1" />`)}
+    ${axes.map((a, i) => { const [x, y] = pt(i, max); return html`<line x1=${cx} y1=${cy} x2=${x} y2=${y} class="radar-axis" stroke="#dcdcd8" stroke-width="1" />`; })}
     ${series.map((s, si) => {
       const pts = axes.map((a, i) => { const v = s.values?.[a.id]; return v === null || v === undefined ? null : pt(i, v); });
       const valid = pts.filter(Boolean);
@@ -141,9 +141,9 @@ export function Radar({ axes, series, size = 320, max = 10, showValues = true })
       const [x, y] = pt(i, max * 1.13); const anchor = Math.abs(x - cx) < 8 ? 'middle' : x > cx ? 'start' : 'end';
       const v = series[0]?.values?.[a.id];
       const words = wrapLabel(a.label, 16);
-      return html`<text x=${x} y=${y - (words.length - 1) * 6} text-anchor=${anchor} class="radar-label">
+      return html`<text x=${x} y=${y - (words.length - 1) * 6} text-anchor=${anchor} class="radar-label" fill="#141416" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="11.5">
         ${words.map((w, k) => html`<tspan x=${x} dy=${k ? 12 : 0}>${w}</tspan>`)}
-        ${showValues && v !== null && v !== undefined ? html`<tspan x=${x} dy="13" class="radar-val">${fmtScore(v)}</tspan>` : null}
+        ${showValues && v !== null && v !== undefined ? html`<tspan x=${x} dy="13" class="radar-val" fill="#74777d" font-weight="800" font-size="13">${fmtScore(v)}</tspan>` : null}
       </text>`;
     })}
   </svg>`;
@@ -161,8 +161,8 @@ export function LineChart({ labels, series, height = 200, max = 10 }) {
   const x = (i) => pl + (n === 1 ? (W - pl - pr) / 2 : (i * (W - pl - pr)) / (n - 1));
   const y = (v) => pt + (1 - v / max) * (H - pt - pb);
   return html`<svg class="linechart" viewBox=${`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img">
-    ${[0, 2.5, 5, 7.5, 10].map((g) => html`<g><line x1=${pl} x2=${W - pr} y1=${y(g)} y2=${y(g)} class="grid" /><text x=${pl - 6} y=${y(g) + 3} text-anchor="end" class="axis-t">${g}</text></g>`)}
-    ${labels.map((l, i) => html`<text x=${x(i)} y=${H - 12} text-anchor="middle" class="axis-t">${l}</text>`)}
+    ${[0, 2.5, 5, 7.5, 10].map((g) => html`<g><line x1=${pl} x2=${W - pr} y1=${y(g)} y2=${y(g)} class="grid" stroke="#e2e2df" /><text x=${pl - 6} y=${y(g) + 3} text-anchor="end" class="axis-t" fill="#74777d" font-size="10.5" font-family="Barlow, Arial, sans-serif">${g}</text></g>`)}
+    ${labels.map((l, i) => html`<text x=${x(i)} y=${H - 12} text-anchor="middle" class="axis-t" fill="#74777d" font-size="10.5" font-family="Barlow, Arial, sans-serif">${l}</text>`)}
     ${series.map((s, si) => {
       const color = s.color || SERIES_COLORS[si % SERIES_COLORS.length];
       const pts = s.values.map((v, i) => v === null || v === undefined ? null : [x(i), y(v)]);
@@ -294,4 +294,28 @@ export function answerLabel(ind, v) {
   if (ind.type === 'check') return v ? t('yes') : t('no');
   if (ind.type === 'scale') { const l = ind.labels?.[v]; return l ? `${v} · ${l}` : `${v} / ${ind.max ?? 10}`; }
   return String(v);
+}
+
+// ---------- Actuar com un altre usuari (direcció esportiva) ----------
+const IMP_KEY = 'jpr_impersonator';
+export function impersonator() { try { return JSON.parse(localStorage.getItem(IMP_KEY) || 'null'); } catch { return null; } }
+export async function startImpersonation(user, callAccounts) {
+  const { data: { session } } = await sb.auth.getSession();
+  const d = await callAccounts({ action: 'impersonate', user_id: user.id }, session.access_token);
+  if (!d.ok) { toast(t('error'), 'error'); return; }
+  localStorage.setItem(IMP_KEY, JSON.stringify({ access_token: session.access_token, refresh_token: session.refresh_token, admin: store.profile?.full_name || '', target: d.name, role: d.role, since: Date.now() }));
+  sessionStorage.setItem('jpr_logged', '1');
+  const { error } = await sb.auth.verifyOtp({ token_hash: d.token_hash, type: 'magiclink' });
+  if (error) { localStorage.removeItem(IMP_KEY); toast(error.message, 'error'); return; }
+  location.hash = '#/'; location.reload();
+}
+export async function stopImpersonation() {
+  const imp = impersonator();
+  await sb.auth.signOut({ scope: 'local' }); // només aquesta sessió: no tanca les sessions reals de l'usuari
+  localStorage.removeItem(IMP_KEY);
+  if (imp?.refresh_token) {
+    const { error } = await sb.auth.setSession({ access_token: imp.access_token, refresh_token: imp.refresh_token });
+    if (!error) { try { await sb.rpc('log_activity', { p_action: 'impersonate_end', p_entity: 'profile', p_entity_id: null, p_details: { target: imp.target } }); } catch {} }
+  }
+  location.hash = '#/admin/users'; location.reload();
 }

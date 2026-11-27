@@ -1,4 +1,4 @@
-import { html, render, useState, useEffect, sb, store, setProfile, me, isAdmin, isManager, isCoach, parseHash, go, Icon, t, cls, Loading, q, getLang } from './lib.js';
+import { html, render, useState, useEffect, sb, store, setProfile, me, isAdmin, isManager, isCoach, parseHash, go, Icon, t, cls, Loading, q, getLang, impersonator, stopImpersonation } from './lib.js';
 import { setLang } from './i18n.js';
 import { AuthView, PendingView, ResetPasswordView } from './views/auth.js';
 import { Dashboard } from './views/dashboard.js';
@@ -45,7 +45,9 @@ function Shell({ children, route }) {
   ].filter((n) => n.show));
   const active = (to) => to === '/' ? route.path === '/' : route.path.startsWith(to);
   const switchLang = async (l) => { setLang(l); force((x) => x + 1); if (p) await sb.from('profiles').update({ lang: l }).eq('id', p.id); dispatchEvent(new Event('hashchange')); };
-  return html`<div class="shell">
+  const imp = impersonator();
+  return html`<div class=${cls('shell', imp && 'impersonating')}>
+    ${imp ? html`<div class="imp-bar" role="status">${Icon('eye', 16)}<span>${t('actingAs')} <b>${imp.target}</b> (${t('role_' + imp.role)})</span><button class="btn sm" onClick=${stopImpersonation}>${t('backToMine')}</button></div>` : null}
     <aside class=${cls('side', open && 'open')}>
       <a class="brand" href="#/"><img src="assets/escut.png" alt="Escut UFB Jabac i Terrassa" /><div><b>JABAC</b><span>PLAYER REPORT</span></div></a>
       <nav>${nav.map((n) => html`<a href=${'#' + n.to} class=${cls(active(n.to) && 'on', n.cta && 'cta')}>${Icon(n.icon)}<span>${n.label}</span></a>`)}</nav>

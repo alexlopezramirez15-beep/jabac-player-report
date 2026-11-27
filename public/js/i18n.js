@@ -151,6 +151,8 @@ const D = {
   radarAxes: ['Eixos del gràfic de radar', 'Ejes del gráfico de radar'], radarAxis: ['Eix del radar', 'Eje del radar'], addAxis: ['Afegir eix', 'Añadir eje'],
   radarHelp: ['Defineix les puntes del gràfic d\'aranya i assigna cada indicador a un eix. Si no n\'hi ha, el gràfic usa els blocs.', 'Define las puntas del gráfico de araña y asigna cada indicador a un eje. Si no hay, el gráfico usa los bloques.'],
   radarMin: ['Calen almenys 3 eixos; mentrestant s\'usen els blocs.', 'Hacen falta al menos 3 ejes; mientras tanto se usan los bloques.'],
+  actAs: ['Entrar com a', 'Entrar como'], actingAs: ['Estàs actuant com a', 'Estás actuando como'], backToMine: ['Tornar al meu compte', 'Volver a mi cuenta'],
+  actAsConfirm: ['Entraràs a l\'app com a {name} per ajudar-lo/la. Tot el que facis es registrarà al seu nom i l\'entrada quedarà al registre d\'activitat. Continuar?', 'Entrarás en la app como {name} para ayudarle. Todo lo que hagas se registrará a su nombre y la entrada quedará en el registro de actividad. ¿Continuar?'],
   moreNotes: ['Notes i observacions', 'Notas y observaciones'],
 };
 

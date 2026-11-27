@@ -1,5 +1,6 @@
 import { html, useState, sb, q, t, toast, useRefs, loadRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Empty, fmtDate, fmtDateTime, me, go, cls, logAction, downloadFile, getLang } from '../lib.js';
 import { callAccounts } from './auth.js';
+import { startImpersonation } from '../lib.js';
 
 export function AdminView({ tab: tab0 }) {
   const [tab, setTab] = useState(tab0 || 'users');
@@ -48,7 +49,7 @@ function Users() {
           <td><b>${u.full_name || '—'}</b><small class="muted block">${u.email}</small></td>
           <td><select value=${u.role} disabled=${u.id === me().id} onChange=${(e) => setRole(u, e.target.value)}>${['superadmin', 'coordinator', 'coach', 'pending'].map((r) => html`<option value=${r} selected=${u.role === r}>${t('role_' + r)}</option>`)}</select></td>
           <td class="hide-sm small">${teamsOf(u).join(', ') || '—'}</td>
-          <td class="act">${u.id !== me().id ? html`<button class="btn sm ghost" title=${t('resetPassword')} onClick=${() => setResetFor(u)}>${Icon('key', 16)}</button><button class="btn sm ghost" onClick=${() => setRole(u, u.role, !u.active)}>${u.active ? t('deactivate') : t('activate')}</button>` : null}</td>
+          <td class="act">${u.id !== me().id && u.active && ['coordinator', 'coach'].includes(u.role) ? html`<button class="btn sm" title=${t('actAs')} onClick=${() => confirm(t('actAsConfirm').replace('{name}', u.full_name || u.email)) && startImpersonation(u, callAccounts)}>${Icon('eye', 16)} ${t('actAs')}</button>` : null}${u.id !== me().id ? html`<button class="btn sm ghost" title=${t('resetPassword')} onClick=${() => setResetFor(u)}>${Icon('key', 16)}</button><button class="btn sm ghost" onClick=${() => setRole(u, u.role, !u.active)}>${u.active ? t('deactivate') : t('activate')}</button>` : null}</td>
         </tr>`)}</tbody></table></div>
     </section>
     <section class="card">
