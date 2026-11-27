@@ -2,6 +2,7 @@ import { html, render, useState, useEffect, sb, store, setProfile, me, isAdmin, 
 import { setLang } from './i18n.js';
 import { AuthView, PendingView, ResetPasswordView } from './views/auth.js';
 import { Dashboard } from './views/dashboard.js';
+import { CoachHome } from './views/coach.js';
 import { TeamsView, TeamView } from './views/teams.js';
 import { PlayersView, PlayerView } from './views/player.js';
 import { EvaluateView } from './views/evaluate.js';
@@ -29,16 +30,19 @@ function Shell({ children, route }) {
     return () => { clearInterval(iv); removeEventListener('jpr:notif', load); };
   }, []);
   useEffect(() => setOpen(false), [route.path]);
-  const nav = [
+  const nav = (isCoach() ? [
+    { to: '/', icon: 'shield', label: t('myTeam') },
+    { to: '/reports', icon: 'file', label: t('nav_reports') },
+    { to: '/notifications', icon: 'bell', label: t('nav_notifications') },
+  ] : [
     { to: '/', icon: 'home', label: t('nav_dashboard'), show: true },
     { to: '/teams', icon: 'shield', label: t('nav_teams'), show: true },
     { to: '/players', icon: 'users', label: t('nav_players'), show: true },
-    { to: '/evaluate', icon: 'clipboard', label: t('nav_evaluate'), show: true, cta: true },
     { to: '/reports', icon: 'file', label: t('nav_reports'), show: true },
     { to: '/compare', icon: 'radar', label: t('nav_compare'), show: isManager() },
     { to: '/templates', icon: 'layers', label: t('nav_templates'), show: isAdmin() },
     { to: '/admin', icon: 'settings', label: t('nav_admin'), show: isAdmin() },
-  ].filter((n) => n.show);
+  ].filter((n) => n.show));
   const active = (to) => to === '/' ? route.path === '/' : route.path.startsWith(to);
   const switchLang = async (l) => { setLang(l); force((x) => x + 1); if (p) await sb.from('profiles').update({ lang: l }).eq('id', p.id); dispatchEvent(new Event('hashchange')); };
   return html`<div class="shell">
@@ -69,7 +73,7 @@ function Router({ route }) {
   const [a, b, c] = route.parts;
   const guard = (cond, el) => cond ? el : html`<div class="card"><p>No autoritzat / No autorizado.</p></div>`;
   switch (a) {
-    case undefined: return html`<${Dashboard} />`;
+    case undefined: return isCoach() ? html`<${CoachHome} />` : html`<${Dashboard} />`;
     case 'teams': return html`<${TeamsView} />`;
     case 'team': return html`<${TeamView} id=${b} tab=${route.q.tab} />`;
     case 'players': return html`<${PlayersView} />`;

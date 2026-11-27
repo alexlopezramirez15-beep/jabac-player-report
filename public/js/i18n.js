@@ -127,6 +127,28 @@ const D = {
   // notificacions
   markAllRead: ['Marcar tot com a llegit', 'Marcar todo como leído'], noNotifications: ['No tens notificacions.', 'No tienes notificaciones.'],
   dueSoon: ['Venç aviat', 'Vence pronto'], overdue: ['Vençut', 'Vencido'],
+
+  // v2: flux simplificat
+  myTeam: ['El meu equip', 'Mi equipo'], addReport: ['Afegir informe', 'Añadir informe'], continueReport: ['Continuar', 'Continuar'], viewReport: ['Veure', 'Ver'],
+  noPlayersYet: ['La coordinació encara no ha afegit jugadors a aquest equip.', 'La coordinación todavía no ha añadido jugadores a este equipo.'],
+  noTeamYet: ['Encara no estàs vinculat a cap equip. Demana el codi a la coordinació.', 'Todavía no estás vinculado a ningún equipo. Pide el código a la coordinación.'],
+  shareCode: ['Comparteix aquest codi amb els entrenadors', 'Comparte este código con los entrenadores'],
+  shareWhatsapp: ['Enviar per WhatsApp', 'Enviar por WhatsApp'],
+  shareCodeText: ['Hola! Per fer els informes de l\'equip {team} a JABAC PLAYER REPORT entra a {url}, prem "Tinc un codi d\'equip" i introdueix aquest codi: {code}', '¡Hola! Para hacer los informes del equipo {team} en JABAC PLAYER REPORT entra en {url}, pulsa "Tengo un código de equipo" e introduce este código: {code}'],
+  codeTeamFound: ['Codi correcte. Equip:', 'Código correcto. Equipo:'], registerCoachTitle: ['Crea el teu compte d\'entrenador/a', 'Crea tu cuenta de entrenador/a'],
+  emailExists: ['Aquest correu ja té compte. Entra amb la teva contrasenya i introdueix el codi.', 'Este correo ya tiene cuenta. Entra con tu contraseña e introduce el código.'],
+  firstAccess: ['Primer accés de la direcció esportiva', 'Primer acceso de la dirección deportiva'],
+  newCoordinator: ['Donar d\'alta coordinador/a', 'Dar de alta coordinador/a'], createAccount: ['Crear compte', 'Crear cuenta'],
+  accountCreated: ['Compte creat. Comparteix aquestes dades d\'accés:', 'Cuenta creada. Comparte estos datos de acceso:'],
+  accountExisted: ['Aquest correu ja tenia compte: se li ha assignat el rol.', 'Este correo ya tenía cuenta: se le ha asignado el rol.'],
+  tempPassword: ['Contrasenya inicial', 'Contraseña inicial'], resetPassword: ['Nova contrasenya', 'Nueva contraseña'], generate: ['Generar', 'Generar'],
+  coordHelp: ['El coordinador/a entrarà amb aquest correu i contrasenya, crearà els seus equips i compartirà el codi amb els entrenadors.', 'El coordinador/a entrará con este correo y contraseña, creará sus equipos y compartirá el código con los entrenadores.'],
+  aiValTitle: ['Valoració', 'Valoración'], aiValGen: ['Generar valoració amb IA', 'Generar valoración con IA'], aiValRegen: ['Tornar a generar', 'Volver a generar'],
+  aiValHint: ['La IA redacta una valoració constructiva a partir del que has marcat. Pots editar-la abans d\'enviar.', 'La IA redacta una valoración constructiva a partir de lo que has marcado. Puedes editarla antes de enviar.'],
+  aiValLoading: ['Redactant la valoració…', 'Redactando la valoración…'], aiValError: ['No s\'ha pogut generar la valoració. Torna-ho a provar.', 'No se ha podido generar la valoración. Vuelve a intentarlo.'],
+  aiValNeedAnswers: ['Marca primer alguns indicadors.', 'Marca primero algunos indicadores.'],
+  createObjectives: ['Crear aquests objectius', 'Crear estos objetivos'], objectivesCreated: ['Objectius creats', 'Objetivos creados'],
+  moreNotes: ['Notes i observacions', 'Notas y observaciones'],
 };
 
 let lang = (() => { try { return localStorage.getItem('jpr_lang') || 'ca'; } catch { return 'ca'; } })();

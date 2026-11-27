@@ -75,6 +75,7 @@ export function ReportPrint({ id, mode }) {
           </div>
         </div>
       </section>
+      ${ev.ai_summary ? html`<section class="r-text r-val"><h2>${t('aiValTitle')}</h2><p class="pre">${ev.ai_summary}</p></section>` : null}
       ${ev.observations ? html`<section class="r-text"><h2>${t('observations')}</h2><p class="pre">${ev.observations}</p></section>` : null}
     </article>
     <article class="a4">

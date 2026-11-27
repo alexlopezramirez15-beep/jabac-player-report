@@ -1,4 +1,5 @@
-import { html, useState, useEffect, sb, t, toast, Field, cls, getLang } from '../lib.js';
+import { html, useState, useEffect, sb, t, toast, Field, cls, getLang, Icon } from '../lib.js';
+import { SUPABASE_URL, SUPABASE_KEY } from '../config.js';
 import { setLang } from '../i18n.js';
 
 function AuthFrame({ children }) {
@@ -18,45 +19,58 @@ function AuthFrame({ children }) {
   </div>`;
 }
 
+async function callAccounts(body, token) {
+  const r = await fetch(SUPABASE_URL + '/functions/v1/accounts', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + (token || SUPABASE_KEY) }, body: JSON.stringify(body) });
+  let d = {}; try { d = await r.json(); } catch {}
+  return d;
+}
+export { callAccounts };
+
 export function AuthView() {
-  const [mode, setMode] = useState('login'); // login | code | register | forgot
+  const [mode, setMode] = useState('login'); // login | code | register | first | forgot
   const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [name, setName] = useState('');
-  const [code, setCode] = useState(''); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
+  const [code, setCode] = useState(''); const [team, setTeam] = useState(null); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setMsg('');
     try {
       if (mode === 'login') {
-        const { error } = await sb.auth.signInWithPassword({ email, password: pw });
-        if (error) setMsg(error.message);
+        const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: pw });
+        if (error) setMsg(error.message === 'Invalid login credentials' ? (getLang() === 'es' ? 'Correo o contraseña incorrectos.' : 'Correu o contrasenya incorrectes.') : error.message);
       } else if (mode === 'code') {
-        if (code.trim().length < 6) { setMsg(t('codeInvalid')); } else { setMode('register'); }
+        const d = await callAccounts({ action: 'check_code', code: code.trim() });
+        if (!d.ok) setMsg(t('codeInvalid')); else { setTeam(d.team_name || ''); setMode('register'); }
       } else if (mode === 'register') {
-        if (code) localStorage.setItem('jpr_pending_code', code.trim().toUpperCase());
-        const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { full_name: name, lang: getLang() }, emailRedirectTo: location.origin } });
+        const d = await callAccounts({ action: 'register_with_code', code: code.trim(), email: email.trim(), password: pw, full_name: name.trim(), lang: getLang() });
+        if (d.ok) { const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: pw }); if (error) setMsg(error.message); }
+        else if (d.error === 'email_exists') { localStorage.setItem('jpr_pending_code', code.trim().toUpperCase()); setMsg(t('emailExists')); setMode('login'); }
+        else if (d.error === 'invalid_code') { setMsg(t('codeInvalid')); setMode('code'); }
+        else setMsg(t('error'));
+      } else if (mode === 'first') {
+        const { data, error } = await sb.auth.signUp({ email: email.trim(), password: pw, options: { data: { full_name: name, lang: getLang() }, emailRedirectTo: location.origin } });
         if (error) setMsg(error.message);
         else if (!data.session) { setMsg(t('checkEmail')); setMode('login'); }
       } else if (mode === 'forgot') {
-        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
+        const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin });
         setMsg(error ? error.message : t('resetSent'));
       }
     } finally { setBusy(false); }
   };
+  const title = { login: t('login'), code: t('haveCode'), register: t('registerCoachTitle'), first: t('firstAccess'), forgot: t('forgot') }[mode];
   return html`<${AuthFrame}>
     <form class="auth-form" onSubmit=${submit}>
-      <h2>${mode === 'login' ? t('login') : mode === 'forgot' ? t('forgot') : t('register')}</h2>
+      <h2>${title}</h2>
       ${mode === 'code' ? html`<p class="muted">${t('codeStep')}</p>
-        <${Field} label=${t('accessCode')}><input class="code-input" value=${code} onInput=${(e) => setCode(e.target.value.toUpperCase())} maxlength="12" autocomplete="off" autofocus required /></${Field}>` : null}
-      ${mode === 'register' ? html`
-        ${code ? html`<div class="code-chip">${t('accessCode')}: <b>${code}</b></div>` : null}
-        <${Field} label=${t('fullName')}><input value=${name} onInput=${(e) => setName(e.target.value)} required autocomplete="name" /></${Field}>` : null}
+        <${Field} label=${t('accessCode')}><input class="code-input" value=${code} onInput=${(e) => setCode(e.target.value.toUpperCase().replace(/\s/g, ''))} maxlength="12" autocomplete="off" autofocus required /></${Field}>` : null}
+      ${mode === 'register' ? html`<div class="code-chip">${t('codeTeamFound')} <b>${team}</b> · <code>${code}</code></div>` : null}
+      ${mode === 'register' || mode === 'first' ? html`<${Field} label=${t('fullName')}><input value=${name} onInput=${(e) => setName(e.target.value)} required autocomplete="name" /></${Field}>` : null}
       ${mode !== 'code' ? html`<${Field} label=${t('email')}><input type="email" value=${email} onInput=${(e) => setEmail(e.target.value)} required autocomplete="email" /></${Field}>` : null}
-      ${mode === 'login' || mode === 'register' ? html`<${Field} label=${t('password')}><input type="password" value=${pw} onInput=${(e) => setPw(e.target.value)} required minlength="8" autocomplete=${mode === 'login' ? 'current-password' : 'new-password'} /></${Field}>` : null}
+      ${mode !== 'code' && mode !== 'forgot' ? html`<${Field} label=${t('password')} hint=${mode === 'login' ? null : (getLang() === 'es' ? 'Mínimo 8 caracteres' : 'Mínim 8 caràcters')}><input type="password" value=${pw} onInput=${(e) => setPw(e.target.value)} required minlength="8" autocomplete=${mode === 'login' ? 'current-password' : 'new-password'} /></${Field}>` : null}
       ${msg ? html`<p class="form-msg">${msg}</p>` : null}
-      <button class="btn primary block" disabled=${busy}>${busy ? t('loading') : mode === 'login' ? t('login') : mode === 'code' ? t('start') : mode === 'forgot' ? t('save') : t('register')}</button>
+      <button class="btn primary block big" disabled=${busy}>${busy ? t('loading') : mode === 'login' ? t('login') : mode === 'code' ? t('start') : mode === 'forgot' ? t('save') : t('register')}</button>
+      ${mode === 'login' ? html`<button type="button" class="btn block big code-cta" onClick=${() => { setMsg(''); setMode('code'); }}>${Icon('key')} ${t('haveCode')}</button>` : null}
       <div class="auth-links">
-        ${mode === 'login' ? html`<button type="button" class="link" onClick=${() => setMode('code')}>${t('haveCode')} →</button>
-          <button type="button" class="link" onClick=${() => { setCode(''); setMode('register'); }}>${t('register')}</button>
-          <button type="button" class="link muted" onClick=${() => setMode('forgot')}>${t('forgot')}</button>`
+        ${mode === 'login' ? html`<button type="button" class="link muted" onClick=${() => setMode('forgot')}>${t('forgot')}</button>
+          <button type="button" class="link muted small" onClick=${() => setMode('first')}>${t('firstAccess')}</button>`
         : html`<button type="button" class="link" onClick=${() => { setMode('login'); setMsg(''); }}>← ${t('haveAccount')}</button>`}
       </div>
     </form>

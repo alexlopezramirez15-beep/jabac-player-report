@@ -93,6 +93,7 @@ export function TeamView({ id, tab: tab0 }) {
         </div>
       </div>
     </div>
+    ${manage ? html`<${TeamCodeCard} team=${team} />` : null}
     <${Tabs} value=${tab} onChange=${setTab} tabs=${[
       { id: 'roster', label: t('roster'), count: active.length },
       { id: 'requests', label: t('requests'), count: requests.length },
@@ -302,4 +303,21 @@ function TeamStats({ team, roster, evaluations, refs }) {
         <tr class="avg-row"><td><b>${t('teamAverage')}</b></td>${axes.map((a) => html`<td class="num"><b>${avg[a.id] === null ? '—' : avg[a.id].toFixed(1)}</b></td>`)}<td></td></tr>
       </tbody></table></div></section>
   </div>`;
+}
+
+function TeamCodeCard({ team }) {
+  const [codes, reload] = useAsync(() => q(sb.from('access_codes').select('*').eq('team_id', team.id).eq('kind', 'coach').eq('revoked', false).order('created_at', { ascending: false }).limit(1)), [team.id]);
+  const cur = codes.data?.[0];
+  if (codes.loading) return null;
+  const expired = cur?.expires_at && new Date(cur.expires_at) < new Date();
+  const renew = async () => { await q(sb.rpc('create_access_code', { p_kind: 'coach', p_team: team.id, p_days: 120 })); reload(); };
+  if (!cur || expired) return html`<section class="code-card"><div><b>${t('teamCode')}</b><p>${expired ? t('expired') : t('revoked')}</p></div><button class="btn" onClick=${renew}>${Icon('refresh', 16)} ${t('renewCode')}</button></section>`;
+  const msg = t('shareCodeText').replace('{team}', team.name).replace('{url}', location.origin).replace('{code}', cur.code);
+  return html`<section class="code-card">
+    <div class="cc-l"><span>${t('shareCode')}</span><code>${cur.code}</code><small>${cur.expires_at ? t('expires') + ': ' + fmtDate(cur.expires_at) : t('noExpiry')} · ${t('uses')}: ${cur.uses}</small></div>
+    <div class="btn-row">
+      <button class="btn" onClick=${() => { navigator.clipboard?.writeText(cur.code); toast(t('copied')); }}>${Icon('copy', 16)} ${t('copy')}</button>
+      <a class="btn primary" href=${'https://wa.me/?text=' + encodeURIComponent(msg)} target="_blank" rel="noopener">${t('shareWhatsapp')}</a>
+    </div>
+  </section>`;
 }

@@ -1,4 +1,5 @@
-import { html, useState, sb, q, t, toast, useRefs, loadRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Empty, fmtDate, fmtDateTime, me, go, cls, logAction, downloadFile } from '../lib.js';
+import { html, useState, sb, q, t, toast, useRefs, loadRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Empty, fmtDate, fmtDateTime, me, go, cls, logAction, downloadFile, getLang } from '../lib.js';
+import { callAccounts } from './auth.js';
 
 export function AdminView({ tab: tab0 }) {
   const [tab, setTab] = useState(tab0 || 'users');
@@ -16,35 +17,68 @@ export function AdminView({ tab: tab0 }) {
   </div>`;
 }
 
+function genPassword() { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'; let r = ''; const a = crypto.getRandomValues(new Uint32Array(10)); for (const x of a) r += c[x % c.length]; return r; }
+
 function Users() {
   const [st, reload] = useAsync(() => q(sb.from('profiles').select('*').order('role').order('full_name')), []);
   const [teams] = useAsync(() => q(sb.from('teams').select('id,name,coordinator_id,team_coaches(coach_id)')), []);
-  const [codes, reloadCodes] = useAsync(() => q(sb.from('access_codes').select('*').eq('kind', 'coordinator').order('created_at', { ascending: false }).limit(10)), []);
   const [filter, setFilter] = useState(null);
+  const [f, setF] = useState({ full_name: '', email: '', password: genPassword(), role: 'coordinator' });
+  const [created, setCreated] = useState(null); const [busy, setBusy] = useState(false); const [resetFor, setResetFor] = useState(null);
   if (st.loading) return html`<${Loading} />`;
   const setRole = async (u, role, active = u.active) => { await q(sb.rpc('admin_set_role', { p_user: u.id, p_role: role, p_active: active })); toast(t('saved')); reload(); };
-  const gen = async () => { const c = await q(sb.rpc('create_access_code', { p_kind: 'coordinator', p_days: 7, p_max_uses: 1 })); navigator.clipboard?.writeText(c); toast(t('copied') + ': ' + c); reloadCodes(); };
+  const create = async (e) => {
+    e.preventDefault(); setBusy(true);
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const d = await callAccounts({ action: 'create_user', ...f, lang: getLang() }, session.access_token);
+      if (!d.ok) { toast(d.error === 'invalid_input' ? t('error') + ': email / ' + t('password') : t('error'), 'error'); return; }
+      setCreated({ ...f, existed: d.existed }); setF({ full_name: '', email: '', password: genPassword(), role: 'coordinator' }); reload();
+    } finally { setBusy(false); }
+  };
   const teamsOf = (u) => (teams.data || []).filter((tm) => tm.coordinator_id === u.id || tm.team_coaches.some((c) => c.coach_id === u.id)).map((x) => x.name);
   const list = st.data.filter((u) => !filter || u.role === filter);
+  const credText = (c) => `JABAC PLAYER REPORT\n${location.origin}\n${t('email')}: ${c.email}\n${t('password')}: ${c.password}`;
   return html`<div class="grid-side">
     <section class="card flush">
       <div class="card-tools"><${Select} value=${filter} onChange=${setFilter} placeholder=${t('role') + ': ' + t('all')} options=${['superadmin', 'coordinator', 'coach', 'pending'].map((r) => ({ value: r, label: t('role_' + r) }))} /></div>
       <div class="table-wrap"><table class="table">
-        <thead><tr><th>${t('fullName')}</th><th>${t('role')}</th><th class="hide-sm">${t('teams')}</th><th>${t('status')}</th></tr></thead>
+        <thead><tr><th>${t('fullName')}</th><th>${t('role')}</th><th class="hide-sm">${t('teams')}</th><th></th></tr></thead>
         <tbody>${list.map((u) => html`<tr class=${u.active ? '' : 'dim'}>
           <td><b>${u.full_name || '—'}</b><small class="muted block">${u.email}</small></td>
           <td><select value=${u.role} disabled=${u.id === me().id} onChange=${(e) => setRole(u, e.target.value)}>${['superadmin', 'coordinator', 'coach', 'pending'].map((r) => html`<option value=${r} selected=${u.role === r}>${t('role_' + r)}</option>`)}</select></td>
           <td class="hide-sm small">${teamsOf(u).join(', ') || '—'}</td>
-          <td>${u.id !== me().id ? html`<button class="btn sm ghost" onClick=${() => setRole(u, u.role, !u.active)}>${u.active ? t('deactivate') : t('activate')}</button>` : null}</td>
+          <td class="act">${u.id !== me().id ? html`<button class="btn sm ghost" title=${t('resetPassword')} onClick=${() => setResetFor(u)}>${Icon('key', 16)}</button><button class="btn sm ghost" onClick=${() => setRole(u, u.role, !u.active)}>${u.active ? t('deactivate') : t('activate')}</button>` : null}</td>
         </tr>`)}</tbody></table></div>
     </section>
     <section class="card">
-      <h2>${Icon('key')} ${t('coordinatorCode')}</h2>
-      <p class="hint">${t('coordCodeHelp')}</p>
-      <button class="btn primary" onClick=${gen}>${Icon('plus')} ${t('genCoordCode')}</button>
-      ${codes.data?.length ? html`<ul class="list codes">${codes.data.map((c) => { const dead = c.revoked || (c.expires_at && new Date(c.expires_at) < new Date()) || (c.max_uses && c.uses >= c.max_uses); return html`<li class=${cls('row-link', dead && 'dim')}><code>${c.code}</code><small>${dead ? (c.uses ? '✓' : t('expired')) : t('expires') + ' ' + fmtDate(c.expires_at)}</small>${!dead ? html`<button class="btn sm ghost" onClick=${async () => { await q(sb.from('access_codes').update({ revoked: true }).eq('id', c.id)); reloadCodes(); }}>${t('revokeCode')}</button>` : null}</li>`; })}</ul>` : null}
+      <h2>${Icon('plus')} ${t('newCoordinator')}</h2>
+      <p class="hint">${t('coordHelp')}</p>
+      ${created ? html`<div class="cred-box">
+          <p><b>${created.existed ? t('accountExisted') : t('accountCreated')}</b></p>
+          <pre>${credText(created)}</pre>
+          <div class="btn-row"><button class="btn sm" onClick=${() => { navigator.clipboard?.writeText(credText(created)); toast(t('copied')); }}>${Icon('copy', 16)} ${t('copy')}</button>
+          <a class="btn sm" href=${'https://wa.me/?text=' + encodeURIComponent(credText(created))} target="_blank" rel="noopener">${t('shareWhatsapp')}</a>
+          <button class="btn sm ghost" onClick=${() => setCreated(null)}>${t('close')}</button></div></div>` : null}
+      <form class="form" onSubmit=${create}>
+        <${Field} label=${t('fullName')}><input value=${f.full_name} onInput=${(e) => setF({ ...f, full_name: e.target.value })} required /></${Field}>
+        <${Field} label=${t('email')}><input type="email" value=${f.email} onInput=${(e) => setF({ ...f, email: e.target.value })} required /></${Field}>
+        <${Field} label=${t('tempPassword')}><div class="input-btn"><input value=${f.password} minlength="8" onInput=${(e) => setF({ ...f, password: e.target.value })} required /><button type="button" class="btn sm" onClick=${() => setF({ ...f, password: genPassword() })}>${Icon('refresh', 16)}</button></div></${Field}>
+        <${Field} label=${t('role')}><${Select} value=${f.role} onChange=${(v) => setF({ ...f, role: v })} options=${['coordinator', 'superadmin'].map((r) => ({ value: r, label: t('role_' + r) }))} /></${Field}>
+        <button class="btn primary block" disabled=${busy}>${busy ? t('saving') : t('createAccount')}</button>
+      </form>
     </section>
+    ${resetFor ? html`<${ResetPw} user=${resetFor} onClose=${() => setResetFor(null)} />` : null}
   </div>`;
+}
+
+function ResetPw({ user, onClose }) {
+  const [pw, setPw] = useState(genPassword()); const [done, setDone] = useState(false);
+  const save = async () => { const { data: { session } } = await sb.auth.getSession(); const d = await callAccounts({ action: 'reset_password', user_id: user.id, password: pw }, session.access_token); if (d.ok) setDone(true); else toast(t('error'), 'error'); };
+  return html`<${Modal} title=${t('resetPassword') + ' · ' + (user.full_name || user.email)} onClose=${onClose} footer=${done ? html`<button class="btn primary" onClick=${onClose}>${t('close')}</button>` : html`<button class="btn" onClick=${onClose}>${t('cancel')}</button><button class="btn primary" onClick=${save}>${t('save')}</button>`}>
+    ${done ? html`<div class="cred-box"><pre>${user.email}\n${pw}</pre><button class="btn sm" onClick=${() => { navigator.clipboard?.writeText(`${user.email}\n${pw}`); toast(t('copied')); }}>${Icon('copy', 16)} ${t('copy')}</button></div>`
+      : html`<${Field} label=${t('resetPassword')}><div class="input-btn"><input value=${pw} minlength="8" onInput=${(e) => setPw(e.target.value)} /><button type="button" class="btn sm" onClick=${() => setPw(genPassword())}>${Icon('refresh', 16)}</button></div></${Field}>`}
+  </${Modal}>`;
 }
 
 function Seasons() {

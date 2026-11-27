@@ -118,11 +118,12 @@ function EvalEditor({ data, refs }) {
   const player = ev.players; const structure = ver.structure;
   const local = (() => { try { const x = JSON.parse(localStorage.getItem(LOCAL_KEY(ev.id)) || 'null'); return x && x.ts > new Date(ev.updated_at).getTime() ? x.d : null; } catch { return null; } })();
   const [answers, setAnswers] = useState(local?.answers || ev.answers || {});
-  const [texts, setTexts] = useState({ strengths: ev.strengths || '', improvements: ev.improvements || '', observations: ev.observations || '', final_assessment: ev.final_assessment || '', family_summary: ev.family_summary || '', internal_notes: ev.internal_notes || '', ...(local?.texts || {}) });
+  const [texts, setTexts] = useState({ strengths: ev.strengths || '', improvements: ev.improvements || '', observations: ev.observations || '', final_assessment: ev.final_assessment || '', family_summary: ev.family_summary || '', internal_notes: ev.internal_notes || '', ai_summary: ev.ai_summary || '', ...(local?.texts || {}) });
   const [saveState, setSaveState] = useState('saved');
   const [done, setDone] = useState(null);
   const [showResult, setShowResult] = useState(false);
-  const [aiOpen, setAiOpen] = useState(false);
+  const [ai, setAi] = useState({ state: 'idle', objectives: [] });
+  const autoAi = useRef(!!ev.ai_summary);
   const [objOpen, setObjOpen] = useState(false);
   const [openBlock, setOpenBlock] = useState(structure.blocks[0]?.id);
   const scores = useMemo(() => computeScores(structure, answers, player, ev.teams?.category_id), [answers]);
@@ -144,6 +145,24 @@ function EvalEditor({ data, refs }) {
   useEffect(() => { const f = () => autosave.flush(); addEventListener('online', f); const bu = (e) => { if (saveState !== 'saved') { autosave.flush(); } }; addEventListener('beforeunload', bu); return () => { removeEventListener('online', f); removeEventListener('beforeunload', bu); }; }, [saveState]);
 
   const setA = (indId, v) => setAnswers((a) => { const n = { ...a }; if (n[indId] === v || v === null || v === '') delete n[indId]; else n[indId] = v; return n; });
+  const genAI = async () => {
+    if (!Object.keys(answers).length) { toast(t('aiValNeedAnswers'), 'error'); return; }
+    setAi((x) => ({ ...x, state: 'loading' }));
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch('/api/ai-valoracion', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ evaluation_id: ev.id, answers, notes: [texts.observations, texts.strengths, texts.improvements].filter(Boolean).join('\n'), lang: document.documentElement.lang }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.valoracio) throw new Error(d.error || 'error');
+      const bullets = (a) => a.map((x) => '• ' + x).join('\n');
+      setTexts((x) => ({ ...x, ai_summary: d.valoracio, strengths: x.strengths || bullets(d.fortaleses || []), improvements: x.improvements || bullets(d.millores || []) }));
+      setAi({ state: 'done', objectives: d.objectius || [] });
+    } catch (e) { setAi((x) => ({ ...x, state: 'error' })); }
+  };
+  useEffect(() => { if (scores.completion === 100 && !autoAi.current && !texts.ai_summary) { autoAi.current = true; genAI(); } }, [scores.completion]);
+  const createObjectives = async () => {
+    await q(sb.from('objectives').insert(ai.objectives.map((title) => ({ title, player_id: player.id, evaluation_id: ev.id, created_by: me().id, needs_review: !isManager() }))));
+    toast(t('objectivesCreated')); setAi((x) => ({ ...x, objectives: [] }));
+  };
   const suggest = () => {
     const si = strengthsAndImprovements(structure, answers, player, ev.teams?.category_id);
     setTexts((x) => ({ ...x, strengths: x.strengths || si.top.map((i) => '• ' + titleCase(i.ind.name)).join('\n'), improvements: x.improvements || si.low.map((i) => '• ' + titleCase(i.ind.name)).join('\n') }));
@@ -204,8 +223,17 @@ function EvalEditor({ data, refs }) {
             </div>` : null}
           </section>`;
         })}
+        <section class="card ai-card">
+          <div class="card-head"><h2>${Icon('sparkle')} ${t('aiValTitle')}</h2>
+            <button class=${'btn ' + (texts.ai_summary ? '' : 'primary')} disabled=${ai.state === 'loading'} onClick=${genAI}>${Icon('sparkle', 16)} ${texts.ai_summary ? t('aiValRegen') : t('aiValGen')}</button></div>
+          <p class="muted small">${t('aiValHint')}</p>
+          ${ai.state === 'loading' ? html`<div class="ai-loading"><span class="spinner"></span>${t('aiValLoading')}</div>` : null}
+          ${ai.state === 'error' ? html`<p class="form-msg">${t('aiValError')}</p>` : null}
+          ${texts.ai_summary || ai.state === 'done' ? html`<textarea class="ai-text" rows="8" value=${texts.ai_summary} onInput=${(e) => setTexts({ ...texts, ai_summary: e.target.value })}></textarea>` : null}
+          ${ai.objectives.length ? html`<div class="ai-obj"><b>${t('aiObjectives')}</b><ul>${ai.objectives.map((o) => html`<li>${o}</li>`)}</ul><button class="btn sm" onClick=${createObjectives}>${Icon('target', 16)} ${t('createObjectives')}</button></div>` : null}
+        </section>
         <section class="card texts">
-          <div class="card-head"><h2>${t('observations')}</h2><div class="btn-row"><button class="btn sm" onClick=${suggest}>${Icon('target', 16)} ${t('strengths')} / ${t('improvements')}</button><button class="btn sm" onClick=${() => setAiOpen(true)}>${Icon('sparkle', 16)} ${t('aiAssist')}</button></div></div>
+          <div class="card-head"><h2>${t('moreNotes')}</h2><div class="btn-row"><button class="btn sm" onClick=${suggest}>${Icon('target', 16)} ${t('strengths')} / ${t('improvements')}</button></div></div>
           <div class="row2">
             <${Field} label=${t('strengths')}><textarea rows="3" value=${texts.strengths} onInput=${(e) => setTexts({ ...texts, strengths: e.target.value })}></textarea></${Field}>
             <${Field} label=${t('improvements')}><textarea rows="3" value=${texts.improvements} onInput=${(e) => setTexts({ ...texts, improvements: e.target.value })}></textarea></${Field}>
@@ -231,7 +259,6 @@ function EvalEditor({ data, refs }) {
       <button class="btn" onClick=${() => finish('draft')}>${t('saveDraft')}</button>
       ${isManager() && ev.author_id === me().id ? html`<button class="btn primary" onClick=${() => finish('validated')}>${Icon('check')} ${t('submitValidate')}</button>` : html`<button class="btn primary" onClick=${() => finish('submitted')}>${t('submit')} ${Icon('arrowRight')}</button>`}
     </footer>
-    ${aiOpen ? html`<${AiAssistant} ev=${ev} ver=${ver} answers=${answers} texts=${texts} scores=${scores} prev=${prev} onClose=${() => setAiOpen(false)} onApply=${(x) => { setTexts({ ...texts, ...x }); setAiOpen(false); }} />` : null}
     ${objOpen ? html`<${ObjectiveForm} o=${{ status: 'pending', progress: 0, evaluation_id: ev.id }} onClose=${() => setObjOpen(false)} onSave=${async (o) => { await q(sb.from('objectives').insert({ title: o.title, description: o.description || null, status: o.status, progress: +o.progress || 0, due_date: o.due_date || null, player_id: player.id, evaluation_id: ev.id, created_by: me().id, needs_review: !isManager() })); toast(t('saved')); setObjOpen(false); }} />` : null}
   </div>`;
 }
@@ -256,27 +283,3 @@ export function IndicatorInput({ ind, value, onChange }) {
   </div>`;
 }
 
-// ---------- Assistent IA ----------
-function AiAssistant({ ev, ver, answers, texts, scores, prev, onClose, onApply }) {
-  const [busy, setBusy] = useState(false); const [out, setOut] = useState(null); const [err, setErr] = useState(null);
-  const run = async (mode) => {
-    setBusy(true); setErr(null);
-    try {
-      const { data: { session } } = await sb.auth.getSession();
-      const r = await fetch(SUPABASE_URL + '/functions/v1/ai-assist', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ evaluation_id: ev.id, mode, answers, texts, lang: document.documentElement.lang }) });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error === 'not_configured' ? t('aiUnavailable') : d.error || 'error');
-      setOut(d);
-    } catch (e) { setErr(e.message); } finally { setBusy(false); }
-  };
-  return html`<${Modal} title=${t('aiAssist')} onClose=${onClose} wide footer=${out ? html`<button class="btn" onClick=${onClose}>${t('cancel')}</button><button class="btn primary" onClick=${() => onApply({ strengths: out.strengths ?? texts.strengths, improvements: out.improvements ?? texts.improvements, observations: out.observations ?? texts.observations, final_assessment: out.final_assessment ?? texts.final_assessment })}>${t('aiApply')}</button>` : null}>
-    <p class="hint">${Icon('shield', 14)} ${t('aiNote')}</p>
-    <div class="btn-row"><button class="btn primary" disabled=${busy} onClick=${() => run('draft')}>${Icon('sparkle')} ${t('aiGenerate')}</button><button class="btn" disabled=${busy} onClick=${() => run('improve')}>${t('aiImprove')}</button></div>
-    ${busy ? html`<${Loading} />` : null}
-    ${err ? html`<p class="form-msg">${err}</p>` : null}
-    ${out ? html`<div class="ai-out">
-      ${['strengths', 'improvements', 'observations', 'final_assessment'].map((k) => out[k] ? html`<${Field} label=${t(k === 'final_assessment' ? 'finalAssessment' : k)}><textarea rows="4" value=${out[k]} onInput=${(e) => setOut({ ...out, [k]: e.target.value })}></textarea></${Field}>` : null)}
-      ${out.objectives?.length ? html`<div class="field"><span>${t('aiObjectives')}</span><ul>${out.objectives.map((o) => html`<li>${o}</li>`)}</ul></div>` : null}
-    </div>` : null}
-  </${Modal}>`;
-}

@@ -64,6 +64,7 @@ export function EvaluationView({ id }) {
         <ul class="block-scores">${ver.structure.blocks.map((b) => html`<li><span>${titleCase(b.name)}</span><${ScorePill} v=${ev.scores?.[b.id]} /></li>`)}</ul>
       </section>
       <div class="stack">
+        ${ev.ai_summary ? html`<section class="card ai-view"><h2>${Icon('sparkle')} ${t('aiValTitle')}</h2><p class="pre">${ev.ai_summary}</p></section>` : null}
         <section class="card texts-view">
           ${[['strengths', t('strengths')], ['improvements', t('improvements')], ['observations', t('observations')], ['final_assessment', t('finalAssessment')]].map(([k, l]) => ev[k] ? html`<div><h3>${l}</h3><p class="pre">${ev[k]}</p></div>` : null)}
           ${ev.internal_notes && !isCoach() ? html`<div class="internal"><h3>${Icon('lock', 14)} ${t('internalNotes')}</h3><p class="pre">${ev.internal_notes}</p></div>` : null}
