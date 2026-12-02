@@ -23,7 +23,7 @@ export function TemplatesView() {
   return html`<div class="page">
     <div class="page-head"><h1>${t('templates')}</h1><button class="btn primary" onClick=${() => setCreating(true)}>${Icon('plus')} ${t('newTemplate')}</button></div>
     <div class="team-grid">${st.data.map((tp) => { const v = [...tp.template_versions].sort((a, b) => b.version - a.version)[0]; return html`<div class=${cls('team-card', !tp.active && 'arch')}>
-      <div class="tc-top"><span class="cat-tag">${t('version')} ${v?.version || 1}</span><span class=${'badge ' + (tp.active ? 'st-validated' : 'st-draft')}>${tp.active ? t('active') : t('inactive')}</span></div>
+      <div class="tc-top"><span class="cat-tag">${t('version')} ${v?.version || 1} · ${t('type_' + (tp.player_type || 'player'))}</span><span class=${'badge ' + (tp.active ? 'st-validated' : 'st-draft')}>${tp.active ? t('active') : t('inactive')}</span></div>
       <h3>${tp.name}</h3><p class="muted">${tp.description || ''}</p>
       <p class="muted small">${(tp.category_ids || []).map((c) => refs.categories.find((x) => x.id === c)?.name).filter(Boolean).join(' · ')}</p>
       <div class="btn-row"><a class="btn sm primary" href=${'#/templates/' + tp.id}>${Icon('edit', 16)} ${t('edit')}</a><button class="btn sm" onClick=${() => duplicate(tp)}>${Icon('copy', 16)} ${t('duplicate')}</button><button class="btn sm ghost" onClick=${() => toggle(tp)}>${tp.active ? t('deactivate') : t('activate')}</button></div>
@@ -46,7 +46,7 @@ export function TemplateEditor({ id }) {
     return { tp, v, used: count || 0 };
   }, [id]);
   const [meta, setMeta] = useState(null); const [s, setS] = useState(null); const [openInd, setOpenInd] = useState(null); const [preview, setPreview] = useState(false); const [dirty, setDirty] = useState(false); const [busy, setBusy] = useState(false);
-  useEffect(() => { if (st.data) { setMeta({ name: st.data.tp.name, description: st.data.tp.description || '', category_ids: st.data.tp.category_ids || [] }); setS(JSON.parse(JSON.stringify(st.data.v.structure))); setDirty(false); } }, [st.data]);
+  useEffect(() => { if (st.data) { setMeta({ name: st.data.tp.name, description: st.data.tp.description || '', category_ids: st.data.tp.category_ids || [], player_type: st.data.tp.player_type || 'player' }); setS(JSON.parse(JSON.stringify(st.data.v.structure))); setDirty(false); } }, [st.data]);
   useEffect(() => { const f = (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } }; addEventListener('beforeunload', f); return () => removeEventListener('beforeunload', f); }, [dirty]);
   if (!refs || !st.data || !s || !meta) return html`<${Loading} />`;
   const { tp, v, used } = st.data;
@@ -57,7 +57,7 @@ export function TemplateEditor({ id }) {
     for (const b of s.blocks) { if (!b.name.trim()) return toast(t('block') + ': ' + t('name'), 'error'); for (const i of b.indicators) if (!i.name.trim()) return toast(t('indicators') + ': ' + t('name'), 'error'); }
     setBusy(true);
     try {
-      await q(sb.from('templates').update({ name: meta.name, description: meta.description || null, category_ids: meta.category_ids }).eq('id', id));
+      await q(sb.from('templates').update({ name: meta.name, description: meta.description || null, category_ids: meta.category_ids, player_type: meta.player_type }).eq('id', id));
       if (asNew || used > 0) {
         await q(sb.from('template_versions').insert({ template_id: id, version: v.version + 1, structure: s, published: true, created_by: me().id }));
         logAction('template_new_version', 'template', id, { version: v.version + 1 });
@@ -77,6 +77,7 @@ export function TemplateEditor({ id }) {
     <section class="card">
       <div class="row2"><${Field} label=${t('name')}><input value=${meta.name} onInput=${(e) => { setMeta({ ...meta, name: e.target.value }); setDirty(true); }} /></${Field}>
         <${Field} label=${t('description')}><input value=${meta.description} onInput=${(e) => { setMeta({ ...meta, description: e.target.value }); setDirty(true); }} /></${Field}></div>
+      <div class="field"><span>${t('templateFor')}</span><div class="seg">${['player', 'goalkeeper'].map((k) => html`<button type="button" class=${cls('seg-btn', meta.player_type === k && 'on')} onClick=${() => { setMeta({ ...meta, player_type: k }); setDirty(true); }}>${t('type_' + k)}</button>`)}</div></div>
       <div class="field"><span>${t('templateCategories')}</span><div class="chips">${refs.categories.map((c) => html`<button type="button" class=${cls('chip', meta.category_ids.includes(c.id) && 'on')} onClick=${() => { const set = new Set(meta.category_ids); set.has(c.id) ? set.delete(c.id) : set.add(c.id); setMeta({ ...meta, category_ids: [...set] }); setDirty(true); }}>${c.name}</button>`)}</div></div>
     </section>
     <section class="card">

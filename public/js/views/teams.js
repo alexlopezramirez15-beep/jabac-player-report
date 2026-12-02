@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fmtDateTime, fullName, isAdmin, isManager, isCoord, me, go, posLabel, templateForTeam, latestVersion, getVersion, Radar, Legend, axesFor, teamAverage, ScorePill, daysUntil, cls, logAction, titleCase, downloadFile, store } from '../lib.js';
+import { html, useState, useEffect, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fmtDateTime, fullName, isAdmin, isManager, isCoord, me, go, posLabel, templateForTeam, latestVersion, getVersion, COORD_EMBED, coordNames, teamCoordIds, isTeamCoord, GkBadge, isGK, Radar, Legend, axesFor, teamAverage, ScorePill, daysUntil, cls, logAction, titleCase, downloadFile, store } from '../lib.js';
 import { loadWorkspace, requestStatus } from './data.js';
 import { PlayerForm } from './player.js';
 
@@ -25,7 +25,7 @@ export function TeamsView() {
       return html`<a class="team-card" href=${'#/team/' + tm.id}>
         <div class="tc-top"><span class="cat-tag">${tm.categories?.name || '—'}</span><span class="muted">${tm.seasons?.name || ''}</span></div>
         <h3>${tm.name}</h3><p class="muted">${tm.competition || ''}</p>
-        <div class="tc-meta"><span>${Icon('users', 15)} ${n}</span><span>${Icon('shield', 15)} ${tm.coordinator?.full_name || '—'}</span></div>
+        <div class="tc-meta"><span>${Icon('users', 15)} ${n}</span><span>${Icon('shield', 15)} ${coordNames(tm)}</span></div>
         <div class="tc-prog"><${Progress} value=${tot ? (dn / tot) * 100 : 0} /><em>${tot ? Math.round((dn / tot) * 100) + '%' : '—'}</em></div>
       </a>`;
     })}</div>` : html`<${Empty} />`}
@@ -35,13 +35,22 @@ export function TeamsView() {
 
 export function TeamForm({ refs, team, onClose, onSaved }) {
   const [f, setF] = useState(team ? { ...team } : { season_id: refs.currentSeason?.id, coordinator_id: isCoord() ? me().id : null });
+  const [coordIds, setCoordIds] = useState(team ? teamCoordIds(team) : (isCoord() ? [me().id] : []));
   const [coords, setCoords] = useState([]);
-  useEffect(() => { if (isAdmin()) sb.from('profiles').select('id,full_name,email,role').in('role', ['coordinator', 'superadmin']).then(({ data }) => setCoords(data || [])); }, []);
+  useEffect(() => { if (isManager()) sb.from('profiles').select('id,full_name,email,role').in('role', ['coordinator', 'superadmin']).eq('active', true).order('full_name').then(({ data }) => setCoords(data || [])); }, []);
   const save = async (e) => {
     e.preventDefault();
-    const row = { name: f.name, category_id: f.category_id || null, season_id: f.season_id || null, competition: f.competition || null, coordinator_id: f.coordinator_id || (isCoord() ? me().id : null), template_id: f.template_id || null };
-    if (team) { await q(sb.from('teams').update(row).eq('id', team.id)); toast(t('saved')); onSaved(team.id); }
-    else { const d = await q(sb.from('teams').insert({ ...row, created_by: me().id }).select('id').single()); toast(t('saved')); onSaved(d.id); }
+    const ids = coordIds.length ? coordIds : (isCoord() ? [me().id] : []);
+    const primary = isCoord() && !team ? me().id : (ids.includes(f.coordinator_id) ? f.coordinator_id : ids[0] || null);
+    const row = { name: f.name, category_id: f.category_id || null, season_id: f.season_id || null, competition: f.competition || null, coordinator_id: primary, template_id: f.template_id || null };
+    let id = team?.id;
+    if (team) await q(sb.from('teams').update(row).eq('id', team.id));
+    else id = (await q(sb.from('teams').insert({ ...row, created_by: me().id }).select('id').single())).id;
+    const prev = team ? teamCoordIds(team) : [];
+    const add = ids.filter((x) => !prev.includes(x)); const del = prev.filter((x) => !ids.includes(x) && x !== primary);
+    if (add.length) await q(sb.from('team_coordinators').upsert(add.map((c) => ({ team_id: id, coordinator_id: c })), { onConflict: 'team_id,coordinator_id' }));
+    if (del.length) await q(sb.from('team_coordinators').delete().eq('team_id', id).in('coordinator_id', del));
+    toast(t('saved')); onSaved(id);
   };
   return html`<${Modal} title=${team ? t('edit') : t('newTeam')} onClose=${onClose}>
     <form class="form" onSubmit=${save}>
@@ -51,7 +60,7 @@ export function TeamForm({ refs, team, onClose, onSaved }) {
         <${Field} label=${t('season')}><${Select} value=${f.season_id} onChange=${(v) => setF({ ...f, season_id: v })} options=${refs.seasons.map((c) => ({ value: c.id, label: c.name }))} /></${Field}>
       </div>
       <${Field} label=${t('competition')}><input value=${f.competition || ''} onInput=${(e) => setF({ ...f, competition: e.target.value })} /></${Field}>
-      ${isAdmin() ? html`<${Field} label=${t('coordinator')}><${Select} value=${f.coordinator_id} onChange=${(v) => setF({ ...f, coordinator_id: v })} placeholder="—" options=${coords.map((c) => ({ value: c.id, label: (c.full_name || c.email) + (c.role === 'superadmin' ? ' (DE)' : '') }))} /></${Field}>` : null}
+      ${coords.length ? html`<div class="field"><span>${t('coordinators')}</span><div class="chips">${coords.map((c) => html`<button type="button" class=${cls('chip', coordIds.includes(c.id) && 'on')} disabled=${isCoord() && c.id === me().id && !isAdmin()} onClick=${() => setCoordIds(coordIds.includes(c.id) ? coordIds.filter((x) => x !== c.id) : [...coordIds, c.id])}>${coordIds.includes(c.id) ? Icon('check', 14) : null}${c.full_name || c.email}${c.role === 'superadmin' ? ' (DE)' : ''}</button>`)}</div></div>` : null}
       <${Field} label=${t('defaultTemplate')} hint=${t('optional')}><${Select} value=${f.template_id} onChange=${(v) => setF({ ...f, template_id: v })} placeholder=${'Auto (' + t('category') + ')'} options=${refs.templates.filter((x) => x.active).map((c) => ({ value: c.id, label: c.name }))} /></${Field}>
       <div class="form-actions"><button type="button" class="btn" onClick=${onClose}>${t('cancel')}</button><button class="btn primary">${t('save')}</button></div>
     </form></${Modal}>`;
@@ -61,7 +70,7 @@ export function TeamView({ id, tab: tab0 }) {
   const refs = useRefs();
   const [tab, setTab] = useState(tab0 || 'roster');
   const [st, reload] = useAsync(async () => {
-    const team = await q(sb.from('teams').select('*, categories(name), seasons(name), coordinator:profiles!teams_coordinator_id_fkey(id,full_name,email), team_coaches(coach_id, created_at, profiles(id,full_name,email))').eq('id', id).single());
+    const team = await q(sb.from('teams').select('*, categories(name), seasons(name), coordinator:profiles!teams_coordinator_id_fkey(id,full_name,email), ' + COORD_EMBED + ', team_coaches(coach_id, created_at, profiles(id,full_name,email))').eq('id', id).single());
     const [roster, requests, evaluations] = await Promise.all([
       q(sb.from('player_teams').select('*, players(*)').eq('team_id', id).order('dorsal', { nullsFirst: false })),
       q(sb.from('report_requests').select('*, templates(name), eval_periods(name)').eq('team_id', id).order('created_at', { ascending: false })),
@@ -76,14 +85,14 @@ export function TeamView({ id, tab: tab0 }) {
   const ws = { roster, requests, evaluations };
   const sts = requests.map((r) => requestStatus(r, ws));
   const tot = sts.reduce((a, s) => a + s.total, 0), dn = sts.reduce((a, s) => a + s.done, 0);
-  const manage = isAdmin() || (isCoord() && team.coordinator_id === me().id);
+  const manage = isAdmin() || isTeamCoord(team);
   const active = roster.filter((r) => r.active && r.players && !r.players.archived);
   const tpl = templateForTeam(team, refs);
   return html`<div class="page">
     <a class="crumb" href="#/teams">${Icon('back', 16)} ${t('teams')}</a>
     <div class="team-head">
       <div><span class="cat-tag">${team.categories?.name || '—'}</span><h1>${team.name}</h1>
-        <p class="muted">${[team.seasons?.name, team.competition, (t('coordinator') + ': ' + (team.coordinator?.full_name || '—'))].filter(Boolean).join(' · ')}</p>
+        <p class="muted">${[team.seasons?.name, team.competition, (t('coordinators') + ': ' + coordNames(team))].filter(Boolean).join(' · ')}</p>
         <p class="muted">${t('defaultTemplate')}: <b>${tpl?.name || '—'}</b></p></div>
       <div class="team-head-r">
         <div class="big-pct"><b>${tot ? Math.round((dn / tot) * 100) : 0}%</b><span>${t('compliance')}</span></div>
@@ -120,11 +129,11 @@ function Roster({ team, roster, evaluations, manage, refs, reload }) {
       <tbody>${active.map((r) => { const e = last(r.player_id); return html`<tr>
         <td class="w-av"><${PlayerPhoto} player=${r.players} size=${36} /></td>
         <td class="num">${r.dorsal ?? ''}</td>
-        <td><a href=${'#/player/' + r.player_id}><b>${fullName(r.players)}</b></a></td>
+        <td><a href=${'#/player/' + r.player_id}><b>${fullName(r.players)}</b></a> <${GkBadge} player=${r.players} /></td>
         <td class="hide-sm">${posLabel(r.players.main_position)}</td>
         <td class="hide-sm">${fmtDate(r.players.birth_date)}</td>
         <td>${e ? html`<${ScorePill} v=${e.overall} />` : html`<span class="muted">—</span>`}</td>
-        <td class="act"><a class="btn sm ghost" href=${`#/evaluate?team=${team.id}&player=${r.player_id}`} title=${t('nav_evaluate')}>${Icon('clipboard', 16)}</a>
+        <td class="act">${e ? html`<a class="btn sm ghost" href=${'#/print/' + e.id + '?mode=family&auto=1'} title=${t('downloadReport')}>${Icon('download', 16)}</a>` : null}<a class="btn sm ghost" href=${`#/evaluate?team=${team.id}&player=${r.player_id}`} title=${t('nav_evaluate')}>${Icon('clipboard', 16)}</a>
           ${manage ? html`<button class="btn sm ghost" title=${t('moveTeam')} onClick=${() => setMoving(r)}>${Icon('arrowRight', 16)}</button><button class="btn sm ghost" title=${t('removeFromTeam')} onClick=${() => remove(r)}>${Icon('x', 16)}</button>` : null}</td>
       </tr>`; })}</tbody></table></div>` : html`<${Empty} />`}
     ${adding ? html`<${PlayerForm} refs=${refs} teamId=${team.id} onClose=${() => setAdding(false)} onSaved=${() => { setAdding(false); reload(); }} />` : null}
@@ -162,7 +171,7 @@ function parseCSV(text) {
   return rows.filter((r) => r.some((x) => String(x).trim()));
 }
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
-const COLS = { first_name: ['nom', 'nombre', 'name', 'firstname'], last_name: ['cognoms', 'apellidos', 'cognom', 'apellido', 'lastname', 'surname'], birth_date: ['datanaixement', 'fechanacimiento', 'naixement', 'nacimiento', 'birthdate', 'data', 'fecha'], dorsal: ['dorsal', 'numero', 'num'], main_position: ['posicio', 'posicion', 'position', 'pos'], dominant_foot: ['peu', 'pie', 'cama', 'pierna', 'foot'] };
+const COLS = { player_type: ['tipus', 'tipo', 'type', 'porter', 'portero'], first_name: ['nom', 'nombre', 'name', 'firstname'], last_name: ['cognoms', 'apellidos', 'cognom', 'apellido', 'lastname', 'surname'], birth_date: ['datanaixement', 'fechanacimiento', 'naixement', 'nacimiento', 'birthdate', 'data', 'fecha'], dorsal: ['dorsal', 'numero', 'num'], main_position: ['posicio', 'posicion', 'position', 'pos'], dominant_foot: ['peu', 'pie', 'cama', 'pierna', 'foot'] };
 function toDate(v) {
   if (!v) return null; if (v instanceof Date) return v.toISOString().slice(0, 10);
   if (typeof v === 'number') { const d = new Date(Math.round((v - 25569) * 86400e3)); return d.toISOString().slice(0, 10); }
@@ -192,6 +201,7 @@ function ImportPlayers({ team, refs, onClose, onDone }) {
       first_name: String(r[idx.first_name] ?? '').trim(), last_name: String(r[idx.last_name] ?? '').trim(),
       birth_date: toDate(r[idx.birth_date]), dorsal: r[idx.dorsal] !== undefined && r[idx.dorsal] !== '' ? parseInt(r[idx.dorsal]) || null : null,
       main_position: toPos(r[idx.main_position]), dominant_foot: toFoot(r[idx.dominant_foot]),
+      player_type: /^(porter|portero|gk|goal|si|sí|1|x)/.test(norm(r[idx.player_type])) || toPos(r[idx.main_position]) === 'GK' ? 'goalkeeper' : 'player',
     })).filter((r) => r.first_name);
     setRows(out);
   };
@@ -207,9 +217,9 @@ function ImportPlayers({ team, refs, onClose, onDone }) {
   return html`<${Modal} title=${t('importPlayers')} onClose=${onClose} wide footer=${rows ? html`<button class="btn" onClick=${onClose}>${t('cancel')}</button><button class="btn primary" disabled=${busy || !rows.length} onClick=${doImport}>${t('confirmImport')} (${rows.length})</button>` : null}>
     <p class="muted">${t('importHelp')}</p>
     <div class="btn-row"><label class="btn">${Icon('upload')} Excel / CSV<input type="file" accept=".csv,.xlsx,.xls" hidden onChange=${onFile} /></label>
-      <button class="btn ghost" onClick=${() => downloadFile('plantilla_jugadors.csv', '﻿nom;cognoms;data_naixement;dorsal;posicio;peu\nMarc;Puig Soler;2015-03-21;7;Extrem;dreta\n', 'text/csv')}>${Icon('download')} ${t('downloadTemplateCsv')}</button></div>
-    ${rows ? html`<p><b>${rows.length}</b> ${t('rowsFound')}</p><div class="table-wrap"><table class="table compact"><thead><tr><th>${t('firstName')}</th><th>${t('lastName')}</th><th>${t('birthDate')}</th><th>#</th><th>${t('position')}</th><th>${t('foot')}</th></tr></thead>
-      <tbody>${rows.slice(0, 60).map((r) => html`<tr><td>${r.first_name}</td><td>${r.last_name}</td><td>${fmtDate(r.birth_date)}</td><td>${r.dorsal ?? ''}</td><td>${posLabel(r.main_position)}</td><td>${r.dominant_foot ? t('foot_' + r.dominant_foot) : '—'}</td></tr>`)}</tbody></table></div>` : null}
+      <button class="btn ghost" onClick=${() => downloadFile('plantilla_jugadors.csv', '﻿nom;cognoms;data_naixement;dorsal;tipus;posicio;peu\nMarc;Puig Soler;2015-03-21;7;jugador;Extrem;dreta\nPau;Vidal Roca;2015-06-02;1;porter;Porter;dreta\n', 'text/csv')}>${Icon('download')} ${t('downloadTemplateCsv')}</button></div>
+    ${rows ? html`<p><b>${rows.length}</b> ${t('rowsFound')}</p><div class="table-wrap"><table class="table compact"><thead><tr><th>${t('firstName')}</th><th>${t('lastName')}</th><th>${t('birthDate')}</th><th>#</th><th>${t('playerType')}</th><th>${t('position')}</th><th>${t('foot')}</th></tr></thead>
+      <tbody>${rows.slice(0, 60).map((r) => html`<tr><td>${r.first_name}</td><td>${r.last_name}</td><td>${fmtDate(r.birth_date)}</td><td>${r.dorsal ?? ''}</td><td>${t('type_' + r.player_type)}</td><td>${posLabel(r.main_position)}</td><td>${r.dominant_foot ? t('foot_' + r.dominant_foot) : '—'}</td></tr>`)}</tbody></table></div>` : null}
   </${Modal}>`;
 }
 

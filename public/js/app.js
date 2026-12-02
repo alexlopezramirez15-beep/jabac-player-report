@@ -1,4 +1,4 @@
-import { html, render, useState, useEffect, sb, store, setProfile, me, isAdmin, isManager, isCoach, parseHash, go, Icon, t, cls, Loading, q, getLang, impersonator, stopImpersonation } from './lib.js';
+import { html, render, useState, useEffect, sb, store, setProfile, me, isAdmin, isManager, isCoach, parseHash, go, Icon, t, cls, Loading, q, getLang, impersonator, stopImpersonation, isGkArea } from './lib.js';
 import { setLang } from './i18n.js';
 import { AuthView, PendingView, ResetPasswordView } from './views/auth.js';
 import { Dashboard } from './views/dashboard.js';
@@ -32,12 +32,14 @@ function Shell({ children, route }) {
   useEffect(() => setOpen(false), [route.path]);
   const nav = (isCoach() ? [
     { to: '/', icon: 'shield', label: t('myTeam') },
+    ...(isGkArea() ? [{ to: '/goalkeepers', icon: 'target', label: t('goalkeepers') }] : []),
     { to: '/reports', icon: 'file', label: t('nav_reports') },
     { to: '/notifications', icon: 'bell', label: t('nav_notifications') },
   ] : [
     { to: '/', icon: 'home', label: t('nav_dashboard'), show: true },
     { to: '/teams', icon: 'shield', label: t('nav_teams'), show: true },
     { to: '/players', icon: 'users', label: t('nav_players'), show: true },
+    { to: '/goalkeepers', icon: 'target', label: t('goalkeepers'), show: isGkArea() || isAdmin() },
     { to: '/reports', icon: 'file', label: t('nav_reports'), show: true },
     { to: '/compare', icon: 'radar', label: t('nav_compare'), show: isManager() },
     { to: '/templates', icon: 'layers', label: t('nav_templates'), show: isAdmin() },
@@ -79,6 +81,7 @@ function Router({ route }) {
     case 'teams': return html`<${TeamsView} />`;
     case 'team': return html`<${TeamView} id=${b} tab=${route.q.tab} />`;
     case 'players': return html`<${PlayersView} />`;
+    case 'goalkeepers': return html`<${CoachHome} gkOnly=${true} key="gk" />`;
     case 'player': return html`<${PlayerView} id=${b} />`;
     case 'evaluate': return html`<${EvaluateView} id=${b} q=${route.q} key=${route.path + JSON.stringify(route.q)} />`;
     case 'evaluation': return html`<${EvaluationView} id=${b} key=${b} />`;

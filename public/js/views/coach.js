@@ -1,4 +1,4 @@
-import { html, useState, useEffect, sb, q, t, toast, useRefs, useAsync, Loading, Icon, StatusBadge, PlayerPhoto, Empty, fullName, posLabel, fmtDate, daysUntil, me, go, cls, templateForTeam, latestVersion, ScorePill } from '../lib.js';
+import { html, useState, useEffect, sb, q, t, toast, useRefs, useAsync, Loading, Icon, StatusBadge, PlayerPhoto, Empty, fullName, posLabel, fmtDate, daysUntil, me, go, cls, templateForTeam, templateForPlayer, GkBadge, isGK, latestVersion, ScorePill, COORD_EMBED } from '../lib.js';
 
 // Període "actual" d'una temporada: el que inclou avui, si no el darrer començat, si no el primer
 export function currentPeriod(refs, seasonId) {
@@ -21,8 +21,8 @@ export function teamContext(team, requests, refs, periodId) {
 }
 
 // Crea (o reprèn) l'informe d'un jugador i obre el formulari
-export async function startEvaluation({ refs, teamId, playerId, ctx }) {
-  const tp = refs.templates.find((x) => x.id === ctx.templateId);
+export async function startEvaluation({ refs, teamId, playerId, ctx, team, player }) {
+  const tp = player ? templateForPlayer(team, player, refs, ctx.templateId) : refs.templates.find((x) => x.id === ctx.templateId);
   const ver = latestVersion(tp);
   if (!ver) { toast(t('template') + ' —', 'error'); return; }
   let ex = sb.from('evaluations').select('id,status').eq('player_id', playerId).eq('author_id', me().id).in('status', ['draft', 'returned']);
@@ -34,10 +34,10 @@ export async function startEvaluation({ refs, teamId, playerId, ctx }) {
   go('/evaluate/' + row.id);
 }
 
-export function CoachHome() {
+export function CoachHome({ gkOnly = false }) {
   const refs = useRefs();
   const [st, reload] = useAsync(async () => {
-    const teams = await q(sb.from('teams').select('*, categories(name, sort_order), seasons(name), coordinator:profiles!teams_coordinator_id_fkey(full_name)').order('name'));
+    const teams = await q(sb.from('teams').select('*, categories(name, sort_order), seasons(name), coordinator:profiles!teams_coordinator_id_fkey(full_name), ' + COORD_EMBED).order('name'));
     const ids = teams.map((x) => x.id);
     if (!ids.length) return { teams, roster: [], requests: [], evals: [] };
     const [roster, requests, evals] = await Promise.all([
@@ -45,25 +45,27 @@ export function CoachHome() {
       q(sb.from('report_requests').select('*, templates(name), eval_periods(name)').in('team_id', ids)),
       q(sb.from('evaluations').select('id, player_id, team_id, request_id, period_id, template_version_id, status, overall, completion, author_id, author_role').in('team_id', ids)),
     ]);
-    return { teams, roster: roster.filter((r) => r.players && !r.players.archived), requests, evals };
-  }, []);
+    return { teams, roster: roster.filter((r) => r.players && !r.players.archived && (!gkOnly || isGK(r.players))), requests, evals };
+  }, [gkOnly]);
   const [period, setPeriod] = useState({});
   const [busy, setBusy] = useState(null);
   if (!refs || st.loading && !st.data) return html`<${Loading} />`;
   const { teams, roster, requests, evals } = st.data;
   const p = me();
-  if (!teams.length) return html`<div class="page narrow"><div class="page-head"><h1>${t('hello')}, ${(p.full_name || '').split(' ')[0]}</h1></div>
-    <section class="card"><${Empty} text=${t('noTeamYet')} /></section></div>`;
+  const shown = gkOnly ? teams.filter((tm) => roster.some((r) => r.team_id === tm.id)).sort((a, b) => (a.categories?.sort_order ?? 99) - (b.categories?.sort_order ?? 99)) : teams;
+  if (!shown.length) return html`<div class="page narrow"><div class="page-head"><h1>${gkOnly ? t('goalkeepers') : t('hello') + ', ' + (p.full_name || '').split(' ')[0]}</h1></div>
+    <section class="card"><${Empty} text=${gkOnly ? t('noGoalkeepers') : t('noTeamYet')} /></section></div>`;
 
   return html`<div class="page">
-    <div class="page-head"><div><p class="eyebrow">${t('role_coach')}</p><h1>${t('hello')}, ${(p.full_name || '').split(' ')[0]}</h1></div></div>
-    ${teams.map((team) => {
+    <div class="page-head"><div><p class="eyebrow">${gkOnly ? t('gkArea') : t('role_coach')}</p><h1>${gkOnly ? t('goalkeepers') : t('hello') + ', ' + (p.full_name || '').split(' ')[0]}</h1></div></div>
+    ${shown.map((team) => {
       const ctx = teamContext(team, requests, refs, period[team.id]);
       const tp = refs.templates.find((x) => x.id === ctx.templateId);
-      const vids = new Set((tp?.template_versions || []).map((v) => v.id));
       const players = roster.filter((r) => r.team_id === team.id);
+      const vidsFor = (pl) => new Set((templateForPlayer(team, pl, refs, ctx.templateId)?.template_versions || []).map((v) => v.id));
       const evalOf = (pid) => {
-        const list = evals.filter((e) => e.player_id === pid && e.author_role === 'coach' && (ctx.request ? e.request_id === ctx.request.id : vids.has(e.template_version_id) && e.period_id === ctx.periodId));
+        const vids = vidsFor(players.find((r) => r.player_id === pid)?.players);
+        const list = evals.filter((e) => e.player_id === pid && (gkOnly || e.author_role === 'coach') && (ctx.request && !gkOnly ? e.request_id === ctx.request.id : vids.has(e.template_version_id) && e.period_id === ctx.periodId));
         return list.find((e) => e.author_id === me().id && ['draft', 'returned'].includes(e.status)) || list.find((e) => e.status === 'validated') || list.find((e) => e.status === 'submitted') || list[0] || null;
       };
       const done = players.filter((r) => ['submitted', 'validated'].includes(evalOf(r.player_id)?.status)).length;
@@ -84,11 +86,12 @@ export function CoachHome() {
           const action = !e ? 'add' : (['draft', 'returned'].includes(s) && mine) ? 'continue' : 'view';
           return html`<li class=${cls('cr-row', 'ps-' + s)}>
             <a class="cr-player" href=${'#/player/' + r.player_id}><${PlayerPhoto} player=${r.players} size=${46} />
-              <span><b>${r.dorsal != null ? html`<em>${r.dorsal}</em>` : null}${fullName(r.players)}</b><small>${posLabel(r.players.main_position)}</small></span></a>
+              <span><b>${r.dorsal != null ? html`<em>${r.dorsal}</em>` : null}${fullName(r.players)} <${GkBadge} player=${r.players} /></b><small>${posLabel(r.players.main_position)}</small></span></a>
             <div class="cr-state">${s === 'draft' && e ? html`<small class="muted">${e.completion}%</small>` : null}${['submitted', 'validated'].includes(s) ? html`<${ScorePill} v=${e.overall} />` : null}<${StatusBadge} status=${s} /></div>
-            ${action === 'add' ? html`<button class="btn primary" disabled=${busy === r.player_id || !ctx.templateId} onClick=${async () => { setBusy(r.player_id); try { await startEvaluation({ refs, teamId: team.id, playerId: r.player_id, ctx }); } finally { setBusy(null); } }}>${Icon('plus')} ${t('addReport')}</button>`
+            ${action === 'add' ? html`<button class="btn primary" disabled=${busy === r.player_id || !ctx.templateId} onClick=${async () => { setBusy(r.player_id); try { await startEvaluation({ refs, teamId: team.id, playerId: r.player_id, ctx: gkOnly ? { ...ctx, request: null } : ctx, team, player: r.players }); } finally { setBusy(null); } }}>${Icon('plus')} ${t('addReport')}</button>`
               : action === 'continue' ? html`<a class="btn" href=${'#/evaluate/' + e.id}>${Icon('edit')} ${t('continueReport')}</a>`
               : html`<a class="btn ghost" href=${'#/evaluation/' + e.id}>${Icon('eye')} ${t('viewReport')}</a>`}
+            ${e && ['submitted', 'validated'].includes(s) ? html`<a class="btn icon-only" href=${'#/print/' + e.id + '?mode=family&auto=1'} title=${t('downloadReport')} aria-label=${t('downloadReport')}>${Icon('download')}</a>` : html`<span></span>`}
           </li>`;
         })}</ul>` : html`<${Empty} text=${t('noPlayersYet')} />`}
       </section>`;

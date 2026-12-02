@@ -588,3 +588,18 @@ textarea.internal { background: #fbfaf5; border-style: dashed; }
   .eval-foot .btn.ghost { flex: 0 0 44px; font-size: 0; gap: 0; }
   .eval-foot .btn.ghost .ic { width: 20px; height: 20px; }
 }
+
+/* ---------- porters, tipus, descàrrega ---------- */
+.gk-badge { display: inline-block; vertical-align: middle; font: 800 10.5px/1 var(--font); letter-spacing: .08em; background: #2f6fb3; color: #fff; padding: 3px 6px; border-radius: 4px; margin-left: 4px; }
+.seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: var(--r-sm); overflow: hidden; width: max-content; }
+.seg-btn { border: 0; background: #fff; padding: 9px 18px; font-weight: 700; cursor: pointer; }
+.seg-btn + .seg-btn { border-left: 1.5px solid var(--ink); }
+.seg-btn.on { background: var(--ink); color: #fff; }
+.cr-row { grid-template-columns: minmax(0, 1fr) auto 168px 44px; }
+.btn.icon-only { width: 44px; padding: 0; }
+@media (max-width: 960px) {
+  .cr-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .cr-row > .btn:not(.icon-only), .cr-row > a.btn:not(.icon-only) { grid-column: 1 / 2; }
+  .cr-row > .icon-only { grid-column: 2 / 3; justify-self: end; width: 48px; }
+  .cr-row > span:empty { display: none; }
+}

@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fmtDateTime, fullName, age, isAdmin, isManager, me, go, posLabel, getVersion, Radar, Legend, LineChart, axesFor, ScorePill, cls, logAction, titleCase, downloadFile, strengthsAndImprovements, SERIES_COLORS, teamAverage } from '../lib.js';
+import { html, useState, useEffect, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fmtDateTime, fullName, age, isAdmin, isManager, me, go, posLabel, getVersion, Radar, Legend, LineChart, axesFor, ScorePill, cls, logAction, titleCase, downloadFile, strengthsAndImprovements, SERIES_COLORS, teamAverage , GkBadge, isGK } from '../lib.js';
 import { POSITIONS } from '../i18n.js';
 
 export function PlayersView() {
@@ -20,17 +20,17 @@ export function PlayersView() {
       ${isManager() ? html`<label class="check"><input type="checkbox" checked=${showArch} onChange=${(e) => setShowArch(e.target.checked)} /> ${t('archived')}</label>` : null}
     </div>
     ${list.length ? html`<div class="player-grid">${list.slice(0, 400).map((p) => { const cur = p.player_teams.find((x) => x.active); return html`<a class=${cls('player-card', p.archived && 'arch')} href=${'#/player/' + p.id}>
-      <${PlayerPhoto} player=${p} size=${52} /><div><b>${fullName(p)}</b><small>${cur?.teams?.name || '—'}${cur?.dorsal ? ' · #' + cur.dorsal : ''}</small><small>${posLabel(p.main_position)}${p.birth_date ? ' · ' + age(p.birth_date) + ' ' + t('age') : ''}</small></div></a>`; })}</div>` : html`<${Empty} />`}
+      <${PlayerPhoto} player=${p} size=${52} /><div><b>${fullName(p)} <${GkBadge} player=${p} /></b><small>${cur?.teams?.name || '—'}${cur?.dorsal ? ' · #' + cur.dorsal : ''}</small><small>${posLabel(p.main_position)}${p.birth_date ? ' · ' + age(p.birth_date) + ' ' + t('age') : ''}</small></div></a>`; })}</div>` : html`<${Empty} />`}
   </div>`;
 }
 
 export function PlayerForm({ refs, player, teamId, onClose, onSaved }) {
-  const [f, setF] = useState(player ? { ...player } : { secondary_positions: [], joined_season_id: refs.currentSeason?.id });
+  const [f, setF] = useState(player ? { ...player } : { secondary_positions: [], joined_season_id: refs.currentSeason?.id, player_type: 'player' });
   const [dorsal, setDorsal] = useState(''); const [file, setFile] = useState(null); const [busy, setBusy] = useState(false);
   const save = async (e) => {
     e.preventDefault(); setBusy(true);
     try {
-      const row = { first_name: f.first_name.trim(), last_name: (f.last_name || '').trim(), birth_date: f.birth_date || null, main_position: f.main_position || null, secondary_positions: f.secondary_positions || [], dominant_foot: f.dominant_foot || null, joined_season_id: f.joined_season_id || null };
+      const row = { player_type: f.player_type === 'goalkeeper' ? 'goalkeeper' : 'player', first_name: f.first_name.trim(), last_name: (f.last_name || '').trim(), birth_date: f.birth_date || null, main_position: f.main_position || null, secondary_positions: f.secondary_positions || [], dominant_foot: f.dominant_foot || null, joined_season_id: f.joined_season_id || null };
       let id = player?.id;
       if (id) await q(sb.from('players').update(row).eq('id', id));
       else { id = (await q(sb.from('players').insert({ ...row, created_by: me().id }).select('id').single())).id; if (teamId) await q(sb.from('player_teams').insert({ player_id: id, team_id: teamId, dorsal: dorsal === '' ? null : +dorsal })); }
@@ -50,6 +50,7 @@ export function PlayerForm({ refs, player, teamId, onClose, onSaved }) {
         <${Field} label=${t('lastName')}><input value=${f.last_name || ''} onInput=${(e) => setF({ ...f, last_name: e.target.value })} /></${Field}></div>
       <div class="row2"><${Field} label=${t('birthDate')}><input type="date" value=${f.birth_date || ''} onInput=${(e) => setF({ ...f, birth_date: e.target.value })} /></${Field}>
         ${!player && teamId ? html`<${Field} label=${t('dorsal')}><input type="number" min="0" max="99" value=${dorsal} onInput=${(e) => setDorsal(e.target.value)} /></${Field}>` : html`<${Field} label=${t('joinedSeason')}><${Select} value=${f.joined_season_id} onChange=${(v) => setF({ ...f, joined_season_id: v })} placeholder="—" options=${refs.seasons.map((s) => ({ value: s.id, label: s.name }))} /></${Field}>`}</div>
+      <div class="field"><span>${t('playerType')} *</span><div class="seg">${['player', 'goalkeeper'].map((k) => html`<button type="button" class=${cls('seg-btn', (f.player_type || 'player') === k && 'on')} onClick=${() => setF({ ...f, player_type: k, main_position: k === 'goalkeeper' ? 'GK' : (f.main_position === 'GK' ? null : f.main_position) })}>${t('type_' + k)}</button>`)}</div></div>
       <div class="row2"><${Field} label=${t('mainPosition')}><${Select} value=${f.main_position} onChange=${(v) => setF({ ...f, main_position: v })} placeholder="—" options=${Object.keys(POSITIONS).map((k) => ({ value: k, label: posLabel(k) }))} /></${Field}>
         <${Field} label=${t('foot')}><${Select} value=${f.dominant_foot} onChange=${(v) => setF({ ...f, dominant_foot: v })} placeholder="—" options=${['right', 'left', 'both'].map((k) => ({ value: k, label: t('foot_' + k) }))} /></${Field}></div>
       <div class="field"><span>${t('secondaryPositions')}</span><div class="chips">${Object.keys(POSITIONS).filter((k) => k !== f.main_position).map((k) => html`<button type="button" class=${cls('chip', f.secondary_positions?.includes(k) && 'on')} onClick=${() => toggleSec(k)}>${posLabel(k)}</button>`)}</div></div>
@@ -96,7 +97,7 @@ export function PlayerView({ id }) {
       <${PlayerPhoto} player=${player} size=${108} />
       <div class="ph-main">
         ${cur ? html`<span class="cat-tag">${cur.teams?.categories?.name || ''} · ${cur.teams?.name}</span>` : null}
-        <h1>${player.first_name} <span>${player.last_name}</span></h1>
+        <h1>${player.first_name} <span>${player.last_name}</span> <${GkBadge} player=${player} /></h1>
         <div class="ph-facts">
           ${cur?.dorsal ? html`<div><span>${t('dorsal')}</span><b>${cur.dorsal}</b></div>` : null}
           <div><span>${t('mainPosition')}</span><b>${posLabel(player.main_position)}</b></div>
@@ -107,6 +108,7 @@ export function PlayerView({ id }) {
         </div>
       </div>
       <div class="ph-actions">
+        ${(() => { const last = evaluations.filter((e) => ['submitted', 'validated'].includes(e.status)).slice(-1)[0]; return last ? html`<a class="btn" href=${'#/print/' + last.id + '?mode=family&auto=1'}>${Icon('download')} ${t('downloadReport')}</a>` : null; })()}
         <a class="btn primary" href=${`#/evaluate?player=${id}${cur ? '&team=' + cur.team_id : ''}`}>${Icon('clipboard')} ${t('nav_evaluate')}</a>
         ${manage ? html`<button class="btn" onClick=${() => setEditing(true)}>${Icon('edit')} ${t('edit')}</button>` : null}
         ${player.archived ? html`<span class="badge st-returned">${t('archived')}</span>` : null}

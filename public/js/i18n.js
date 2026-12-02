@@ -153,6 +153,10 @@ const D = {
   radarMin: ['Calen almenys 3 eixos; mentrestant s\'usen els blocs.', 'Hacen falta al menos 3 ejes; mientras tanto se usan los bloques.'],
   actAs: ['Entrar com a', 'Entrar como'], actingAs: ['Estàs actuant com a', 'Estás actuando como'], backToMine: ['Tornar al meu compte', 'Volver a mi cuenta'],
   actAsConfirm: ['Entraràs a l\'app com a {name} per ajudar-lo/la. Tot el que facis es registrarà al seu nom i l\'entrada quedarà al registre d\'activitat. Continuar?', 'Entrarás en la app como {name} para ayudarle. Todo lo que hagas se registrará a su nombre y la entrada quedará en el registro de actividad. ¿Continuar?'],
+  playerType: ['Tipus', 'Tipo'], type_player: ['Jugador/a', 'Jugador/a'], type_goalkeeper: ['Porter/a', 'Portero/a'], gkShort: ['POR', 'POR'],
+  goalkeepers: ['Porters', 'Porteros'], gkArea: ['Àrea de porters', 'Área de porteros'], noGoalkeepers: ['No hi ha porters en aquest equip.', 'No hay porteros en este equipo.'],
+  gkAreaHelp: ['Pot veure i avaluar els porters de tots els equips.', 'Puede ver y evaluar a los porteros de todos los equipos.'],
+  coordinators: ['Coordinadors', 'Coordinadores'], downloadReport: ['Descarregar informe', 'Descargar informe'], templateFor: ['Per a', 'Para'],
   moreNotes: ['Notes i observacions', 'Notas y observaciones'],
 };
 

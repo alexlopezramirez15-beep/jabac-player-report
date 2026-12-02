@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useMemo, useRef, useCallback, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fullName, isManager, isCoach, me, go, posLabel, templateForTeam, latestVersion, getVersion, Radar, Legend, axesFor, computeScores, indicatorApplies, normalize, ScorePill, cls, debounce, titleCase, strengthsAndImprovements, scoreColor, fmtScore } from '../lib.js';
+import { html, useState, useEffect, useMemo, useRef, useCallback, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fullName, isManager, isCoach, me, go, posLabel, templateForTeam, templateForPlayer, GkBadge, latestVersion, getVersion, Radar, Legend, axesFor, computeScores, indicatorApplies, normalize, ScorePill, cls, debounce, titleCase, strengthsAndImprovements, scoreColor, fmtScore } from '../lib.js';
 import { SUPABASE_URL } from '../config.js';
 import { ObjectiveForm } from './player.js';
 
@@ -50,14 +50,16 @@ function EvalSetup({ qs }) {
   const start = async () => {
     setBusy(true);
     try {
-      const tp = refs.templates.find((x) => x.id === cfg.template); const ver = latestVersion(tp);
+      const pl = rosterSt.data?.roster.find((r) => r.player_id === playerId)?.players;
+      const tp = templateForPlayer(team, pl, refs, cfg.template); const ver = latestVersion(tp);
+      if (!ver) { toast(t('template') + ' —', 'error'); return; }
       // reprendre esborrany existent
       let ex = sb.from('evaluations').select('id,status').eq('player_id', playerId).eq('author_id', me().id).in('status', ['draft', 'returned']);
       ex = cfg.request ? ex.eq('request_id', cfg.request) : ex.eq('template_version_id', ver.id);
       const { data: existing } = await ex.limit(1);
       if (existing?.length) { go('/evaluate/' + existing[0].id); return; }
       const row = await q(sb.from('evaluations').insert({ player_id: playerId, team_id: teamId, template_version_id: ver.id, request_id: cfg.request || null, period_id: cfg.period || null, eval_date: cfg.date, status: 'draft', author_id: me().id }).select('id').single());
-      history.replaceState(null, '', '#/evaluate/' + row.id); go('/evaluate/' + row.id);
+      go('/evaluate/' + row.id);
     } finally { setBusy(false); }
   };
 
@@ -86,7 +88,7 @@ function EvalSetup({ qs }) {
     <section class="card">
       <h2>3 · ${t('selectPlayer')}</h2>
       ${rosterSt.loading ? html`<${Loading} />` : rosterSt.data?.roster.length ? html`<div class="pick-players">${rosterSt.data.roster.map((r) => { const s = statusOf(r.player_id); return html`<button class=${cls('pick-player', r.player_id === playerId && 'on', 'ps-' + s)} onClick=${() => setPlayerId(r.player_id)}>
-        <${PlayerPhoto} player=${r.players} size=${40} /><span><b>${r.dorsal ? r.dorsal + '. ' : ''}${fullName(r.players)}</b><small>${posLabel(r.players.main_position)}</small></span><${StatusBadge} status=${s} /></button>`; })}</div>` : html`<${Empty} />`}
+        <${PlayerPhoto} player=${r.players} size=${40} /><span><b>${r.dorsal ? r.dorsal + '. ' : ''}${fullName(r.players)} <${GkBadge} player=${r.players} /></b><small>${posLabel(r.players.main_position)}</small></span><${StatusBadge} status=${s} /></button>`; })}</div>` : html`<${Empty} />`}
     </section>` : null}
     <div class="sticky-cta"><button class="btn primary big" disabled=${!teamId || !playerId || !cfg.template || busy} onClick=${start}>${t('start')} ${Icon('arrowRight')}</button></div>
   </div>`;

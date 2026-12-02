@@ -2,7 +2,7 @@ import { sb, q } from '../lib.js';
 
 // Carrega el context d'avaluació accessible per l'usuari (RLS filtra al servidor)
 export async function loadWorkspace({ seasonId } = {}) {
-  let teamsQ = sb.from('teams').select('*, categories(name, sort_order), seasons(name), coordinator:profiles!teams_coordinator_id_fkey(id,full_name,email), team_coaches(coach_id, profiles(id,full_name,email))').order('name');
+  let teamsQ = sb.from('teams').select('*, categories(name, sort_order), seasons(name), coordinator:profiles!teams_coordinator_id_fkey(id,full_name,email), team_coordinators(coordinator_id, profiles(id,full_name,email)), team_coaches(coach_id, profiles(id,full_name,email))').order('name');
   if (seasonId) teamsQ = teamsQ.eq('season_id', seasonId);
   const teams = await q(teamsQ);
   const teamIds = teams.map((x) => x.id);

@@ -3,7 +3,7 @@ import { html, useState, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, M
 export function EvaluationView({ id }) {
   const refs = useRefs();
   const [st, reload] = useAsync(async () => {
-    const ev = await q(sb.from('evaluations').select('*, players(*), teams(id, name, category_id, coordinator_id), eval_periods(name), author:profiles!evaluations_author_id_fkey(full_name), validator:profiles!evaluations_validated_by_fkey(full_name)').eq('id', id).single());
+    const ev = await q(sb.from('evaluations').select('*, players(*), teams(id, name, category_id, coordinator_id, team_coordinators(coordinator_id)), eval_periods(name), author:profiles!evaluations_author_id_fkey(full_name), validator:profiles!evaluations_validated_by_fkey(full_name)').eq('id', id).single());
     const ver = await getVersion(ev.template_version_id);
     const others = await q(sb.from('evaluations').select('id, scores, overall, eval_date, author_role, status, period_id, eval_periods(name), author:profiles!evaluations_author_id_fkey(full_name)').eq('player_id', ev.player_id).eq('template_version_id', ev.template_version_id).neq('id', id).order('eval_date'));
     let team = [];
@@ -26,7 +26,7 @@ export function EvaluationView({ id }) {
     cmp.team && teamLatest.length > 1 && { name: t('teamAverage'), values: teamAverage(teamLatest, axes.map((a) => a.id)), color: '#2f6fb3', dash: '2 3' },
     cmp.coord && counterpart && { name: t('role_' + counterpart.author_role) + ' · ' + (counterpart.author?.full_name || ''), values: counterpart.scores, color: '#c8102e' },
   ].filter(Boolean);
-  const canManage = isAdmin() || ev.teams?.coordinator_id === me().id;
+  const canManage = isAdmin() || (me().role === 'coordinator' && [ev.teams?.coordinator_id, ...(ev.teams?.team_coordinators || []).map((c) => c.coordinator_id)].includes(me().id));
   const canEdit = (['draft', 'returned'].includes(ev.status) && ev.author_id === me().id) || (canManage && ev.status !== 'validated');
   const setStatus = async (status, extra = {}) => { await q(sb.from('evaluations').update({ status, ...extra }).eq('id', id)); toast(t('saved')); dispatchEvent(new Event('jpr:notif')); reload(); };
   const saveComment = async () => { await q(sb.from('evaluations').update({ coordinator_comment: comment }).eq('id', id)); setComment(null); reload(); };

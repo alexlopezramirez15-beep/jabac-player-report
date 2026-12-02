@@ -55,6 +55,8 @@ async function buildPdf(fileName, setBusy) {
 function PrintBar({ title, fileName }) {
   const [busy, setBusy] = useState(false);
   useFit();
+  // ?auto=1 → genera el PDF en obrir la pàgina (botó "Descarregar informe")
+  useEffect(() => { if (/[?&]auto=1/.test(location.hash)) { const tm = setTimeout(() => buildPdf(fileName, setBusy), 700); return () => clearTimeout(tm); } }, []);
   return html`<div class="print-bar no-print">
     <button class="btn" onClick=${() => (history.length > 1 ? history.back() : window.close())} aria-label=${t('back')}>${Icon('back')}<span class="hide-sm">${t('back')}</span></button>
     <b>${title}</b><span class="grow"></span>
@@ -158,7 +160,7 @@ export function ReportPrint({ id, mode }) {
 
 export function TeamReportPrint({ id, q: qs }) {
   const [st] = useAsync(async () => {
-    const team = await q(sb.from('teams').select('*, categories(name), seasons(name), coordinator:profiles!teams_coordinator_id_fkey(full_name)').eq('id', id).single());
+    const team = await q(sb.from('teams').select('*, categories(name), seasons(name), coordinator:profiles!teams_coordinator_id_fkey(full_name), team_coordinators(profiles(full_name))').eq('id', id).single());
     let eq = sb.from('evaluations').select('player_id, scores, overall, template_version_id, period_id, eval_date, players(first_name,last_name,main_position)').eq('team_id', id).eq('author_role', 'coach').in('status', ['submitted', 'validated']).order('eval_date');
     if (qs.request) eq = eq.eq('request_id', qs.request);
     if (qs.version) eq = eq.eq('template_version_id', qs.version);
@@ -177,7 +179,7 @@ export function TeamReportPrint({ id, q: qs }) {
     <article class="a4">
       <${Letterhead} subtitle=${t('teamReport')} />
       <div class="conf-band">${Icon('lock', 12)} ${t('internalUse')}</div>
-      <section class="r-id team"><div class="r-name"><small>${team.categories?.name || ''} · ${team.seasons?.name || ''}</small><h1>${team.name}</h1><p>${t('coordinator')}: ${team.coordinator?.full_name || '—'} · ${ver?.templates?.name || ''} · ${latest.length} ${t('players').toLowerCase()}</p></div></section>
+      <section class="r-id team"><div class="r-name"><small>${team.categories?.name || ''} · ${team.seasons?.name || ''}</small><h1>${team.name}</h1><p>${t('coordinators')}: ${(team.team_coordinators || []).map((c) => c.profiles?.full_name).filter(Boolean).join(', ') || team.coordinator?.full_name || '—'} · ${ver?.templates?.name || ''} · ${latest.length} ${t('players').toLowerCase()}</p></div></section>
       ${ver ? html`<section class="r-summary"><div class="r-radar"><h2>${t('teamAverage')}</h2><${Radar} axes=${axes} series=${[{ name: t('teamAverage'), values: avg, color: '#111' }]} size=${320} /></div>
         <div class="r-blocks"><h2>${t('blocks')}</h2>${axes.map((a) => html`<div class="r-bar"><span>${a.label}</span><div><i style=${`width:${(avg[a.id] || 0) * 10}%;background:${scoreColor(avg[a.id])}`}></i></div><b>${fmtScore(avg[a.id])}</b></div>`)}</div></section>
       <section><table class="table compact r-table"><thead><tr><th>${t('player')}</th><th>${t('position')}</th>${axes.map((a) => html`<th class="num">${a.label}</th>`)}<th class="num">${t('overall')}</th></tr></thead>

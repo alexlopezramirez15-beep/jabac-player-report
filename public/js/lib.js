@@ -15,6 +15,12 @@ export const isAdmin = () => store.profile?.role === 'superadmin';
 export const isCoord = () => store.profile?.role === 'coordinator';
 export const isCoach = () => store.profile?.role === 'coach';
 export const isManager = () => isAdmin() || isCoord();
+export const isGkArea = () => !!store.profile?.gk_area;
+// coordinadors d'un equip (principal + addicionals)
+export const COORD_EMBED = 'team_coordinators(coordinator_id, profiles(id,full_name,email))';
+export function teamCoordIds(team) { return [...new Set([team?.coordinator_id, ...(team?.team_coordinators || []).map((c) => c.coordinator_id)].filter(Boolean))]; }
+export function coordNames(team) { const l = (team?.team_coordinators || []).map((c) => c.profiles?.full_name || c.profiles?.email).filter(Boolean); return l.length ? l.join(', ') : (team?.coordinator?.full_name || '—'); }
+export const isTeamCoord = (team) => isCoord() && teamCoordIds(team).includes(store.profile?.id);
 
 // ---------- Navegació ----------
 export function go(path) { location.hash = '#' + path; }
@@ -258,9 +264,22 @@ export async function getVersion(id) {
   tvCache.set(id, v); return v;
 }
 export function templateForTeam(team, refs) {
-  if (team?.template_id) return refs.templates.find((x) => x.id === team.template_id);
-  return refs.templates.find((x) => x.active && x.category_ids?.includes(team?.category_id)) || refs.templates.find((x) => x.active);
+  const pl = refs.templates.filter((x) => x.player_type !== 'goalkeeper');
+  if (team?.template_id) return pl.find((x) => x.id === team.template_id) || refs.templates.find((x) => x.id === team.template_id);
+  return pl.find((x) => x.active && x.category_ids?.includes(team?.category_id)) || pl.find((x) => x.active);
 }
+// Plantilla segons el tipus de jugador: els porters tenen el seu propi informe
+export const isGK = (p) => p?.player_type === 'goalkeeper';
+export function gkTemplate(team, refs) {
+  const gk = refs.templates.filter((x) => x.active && x.player_type === 'goalkeeper');
+  return gk.find((x) => x.category_ids?.includes(team?.category_id)) || gk[0] || null;
+}
+export function templateForPlayer(team, player, refs, fallbackId) {
+  if (isGK(player)) return gkTemplate(team, refs) || refs.templates.find((x) => x.id === fallbackId) || templateForTeam(team, refs);
+  const fb = fallbackId && refs.templates.find((x) => x.id === fallbackId && x.player_type !== 'goalkeeper');
+  return fb || templateForTeam(team, refs);
+}
+export function GkBadge({ player }) { return isGK(player) ? html`<span class="gk-badge" title=${t('type_goalkeeper')}>${t('gkShort')}</span>` : null; }
 export function useAsync(fn, deps) {
   const [st, setSt] = useState({ loading: true, data: null, error: null });
   const reload = useCallback(() => { setSt((s) => ({ ...s, loading: true })); return fn().then((data) => setSt({ loading: false, data, error: null })).catch((error) => setSt({ loading: false, data: null, error })); }, deps);

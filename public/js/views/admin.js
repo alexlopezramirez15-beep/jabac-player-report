@@ -22,7 +22,7 @@ function genPassword() { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuv
 
 function Users() {
   const [st, reload] = useAsync(() => q(sb.from('profiles').select('*').order('role').order('full_name')), []);
-  const [teams] = useAsync(() => q(sb.from('teams').select('id,name,coordinator_id,team_coaches(coach_id)')), []);
+  const [teams] = useAsync(() => q(sb.from('teams').select('id,name,coordinator_id,team_coaches(coach_id),team_coordinators(coordinator_id)')), []);
   const [filter, setFilter] = useState(null);
   const [f, setF] = useState({ full_name: '', email: '', password: genPassword(), role: 'coordinator' });
   const [created, setCreated] = useState(null); const [busy, setBusy] = useState(false); const [resetFor, setResetFor] = useState(null);
@@ -37,17 +37,18 @@ function Users() {
       setCreated({ ...f, existed: d.existed }); setF({ full_name: '', email: '', password: genPassword(), role: 'coordinator' }); reload();
     } finally { setBusy(false); }
   };
-  const teamsOf = (u) => (teams.data || []).filter((tm) => tm.coordinator_id === u.id || tm.team_coaches.some((c) => c.coach_id === u.id)).map((x) => x.name);
+  const teamsOf = (u) => (teams.data || []).filter((tm) => tm.coordinator_id === u.id || tm.team_coordinators.some((c) => c.coordinator_id === u.id) || tm.team_coaches.some((c) => c.coach_id === u.id)).map((x) => x.name);
   const list = st.data.filter((u) => !filter || u.role === filter);
   const credText = (c) => `JABAC PLAYER REPORT\n${location.origin}\n${t('email')}: ${c.email}\n${t('password')}: ${c.password}`;
   return html`<div class="grid-side">
     <section class="card flush">
       <div class="card-tools"><${Select} value=${filter} onChange=${setFilter} placeholder=${t('role') + ': ' + t('all')} options=${['superadmin', 'coordinator', 'coach', 'pending'].map((r) => ({ value: r, label: t('role_' + r) }))} /></div>
       <div class="table-wrap"><table class="table">
-        <thead><tr><th>${t('fullName')}</th><th>${t('role')}</th><th class="hide-sm">${t('teams')}</th><th></th></tr></thead>
+        <thead><tr><th>${t('fullName')}</th><th>${t('role')}</th><th title=${t('gkAreaHelp')}>${t('gkArea')}</th><th class="hide-sm">${t('teams')}</th><th></th></tr></thead>
         <tbody>${list.map((u) => html`<tr class=${u.active ? '' : 'dim'}>
           <td><b>${u.full_name || '—'}</b><small class="muted block">${u.email}</small></td>
           <td><select value=${u.role} disabled=${u.id === me().id} onChange=${(e) => setRole(u, e.target.value)}>${['superadmin', 'coordinator', 'coach', 'pending'].map((r) => html`<option value=${r} selected=${u.role === r}>${t('role_' + r)}</option>`)}</select></td>
+          <td><label class="check" title=${t('gkAreaHelp')}><input type="checkbox" checked=${!!u.gk_area} disabled=${u.role === 'superadmin'} onChange=${async (e) => { await q(sb.rpc('admin_set_gk_area', { p_user: u.id, p_on: e.target.checked })); toast(t('saved')); reload(); }} /></label></td>
           <td class="hide-sm small">${teamsOf(u).join(', ') || '—'}</td>
           <td class="act">${u.id !== me().id && u.active && ['coordinator', 'coach'].includes(u.role) ? html`<button class="btn sm" title=${t('actAs')} onClick=${() => confirm(t('actAsConfirm').replace('{name}', u.full_name || u.email)) && startImpersonation(u, callAccounts)}>${Icon('eye', 16)} ${t('actAs')}</button>` : null}${u.id !== me().id ? html`<button class="btn sm ghost" title=${t('resetPassword')} onClick=${() => setResetFor(u)}>${Icon('key', 16)}</button><button class="btn sm ghost" onClick=${() => setRole(u, u.role, !u.active)}>${u.active ? t('deactivate') : t('activate')}</button>` : null}</td>
         </tr>`)}</tbody></table></div>
