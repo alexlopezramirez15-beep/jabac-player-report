@@ -148,12 +148,7 @@ export function ReportPrint({ id, mode }) {
       ${ev.final_assessment ? html`<section class="r-text"><h2>${t('finalAssessment')}</h2><p class="pre">${ev.final_assessment}</p></section>` : null}
       ${internal && ev.internal_notes ? html`<section class="r-text internal"><h2>${t('internalNotes')}</h2><p class="pre">${ev.internal_notes}</p></section>` : null}
       ${internal && ev.coordinator_comment ? html`<section class="r-text internal"><h2>${t('coordinatorComment')}</h2><p class="pre">${ev.coordinator_comment}</p></section>` : null}
-      <footer class="r-sign">
-        <div><span>${t('responsibleCoach')}</span><b>${ev.author?.full_name || '—'}</b></div>
-        <div><span>${t('coordValidation')}</span><b>${ev.status === 'validated' ? (ev.validator?.full_name || '') + ' · ' + fmtDate(ev.validated_at) : t('pendingValidationShort')}</b></div>
-        <div class="r-stamp"><img src="assets/escut.png" alt="" /></div>
-      </footer>
-      <p class="r-legal">${CLUB_NAME} · Document personal i confidencial. Conté dades d'un/a menor; no es pot difondre sense autorització.</p>
+      <p class="r-legal" style="margin-top:auto">${CLUB_NAME} · Document personal i confidencial. Conté dades d'un/a menor; no es pot difondre sense autorització.</p>
     </article>
   </div>`;
 }
