@@ -1,4 +1,4 @@
-import { html, useState, useEffect, sb, q, t, toast, useRefs, useAsync, Loading, Icon, StatusBadge, PlayerPhoto, Empty, fullName, posLabel, fmtDate, daysUntil, me, go, cls, templateForTeam, templateForPlayer, GkBadge, isGK, latestVersion, ScorePill, COORD_EMBED } from '../lib.js';
+import { html, useState, useEffect, sb, q, t, toast, useRefs, useAsync, Loading, Icon, StatusBadge, PlayerPhoto, Empty, fullName, posLabel, fmtDate, daysUntil, me, go, cls, templateForTeam, templateForPlayer, GkBadge, isGK, latestVersion, ScorePill, COORD_EMBED, canEditEval } from '../lib.js';
 
 // Període "actual" d'una temporada: el que inclou avui, si no el darrer començat, si no el primer
 export function currentPeriod(refs, seasonId) {
@@ -91,7 +91,7 @@ export function CoachHome({ gkOnly = false }) {
             ${action === 'add' ? html`<button class="btn primary" disabled=${busy === r.player_id || !ctx.templateId} onClick=${async () => { setBusy(r.player_id); try { await startEvaluation({ refs, teamId: team.id, playerId: r.player_id, ctx: gkOnly ? { ...ctx, request: null } : ctx, team, player: r.players }); } finally { setBusy(null); } }}>${Icon('plus')} ${t('addReport')}</button>`
               : action === 'continue' ? html`<a class="btn" href=${'#/evaluate/' + e.id}>${Icon('edit')} ${t('continueReport')}</a>`
               : html`<a class="btn ghost" href=${'#/evaluation/' + e.id}>${Icon('eye')} ${t('viewReport')}</a>`}
-            ${e && ['submitted', 'validated'].includes(s) ? html`<a class="btn icon-only" href=${'#/print/' + e.id + '?mode=family&auto=1'} title=${t('downloadReport')} aria-label=${t('downloadReport')}>${Icon('download')}</a>` : html`<span></span>`}
+            <div class="cr-icons">${e && action === 'view' && canEditEval(e) ? html`<a class="btn icon-only" href=${'#/evaluate/' + e.id} title=${t('editReport')} aria-label=${t('editReport')}>${Icon('edit')}</a>` : null}${e && ['submitted', 'validated'].includes(s) ? html`<a class="btn icon-only" href=${'#/print/' + e.id + '?mode=family&auto=1'} title=${t('downloadReport')} aria-label=${t('downloadReport')}>${Icon('download')}</a>` : null}</div>
           </li>`;
         })}</ul>` : html`<${Empty} text=${t('noPlayersYet')} />`}
       </section>`;

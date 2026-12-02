@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fmtDateTime, fullName, age, isAdmin, isManager, me, go, posLabel, getVersion, Radar, Legend, LineChart, axesFor, ScorePill, cls, logAction, titleCase, downloadFile, strengthsAndImprovements, SERIES_COLORS, teamAverage , GkBadge, isGK } from '../lib.js';
+import { html, useState, useEffect, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fmtDateTime, fullName, age, isAdmin, isManager, me, go, posLabel, getVersion, Radar, Legend, LineChart, axesFor, ScorePill, cls, logAction, titleCase, downloadFile, strengthsAndImprovements, SERIES_COLORS, teamAverage , GkBadge, isGK, canEditEval } from '../lib.js';
 import { POSITIONS } from '../i18n.js';
 
 export function PlayersView() {
@@ -108,7 +108,7 @@ export function PlayerView({ id }) {
         </div>
       </div>
       <div class="ph-actions">
-        ${(() => { const last = evaluations.filter((e) => ['submitted', 'validated'].includes(e.status)).slice(-1)[0]; return last ? html`<a class="btn" href=${'#/print/' + last.id + '?mode=family&auto=1'}>${Icon('download')} ${t('downloadReport')}</a>` : null; })()}
+        ${(() => { const last = evaluations.filter((e) => ['submitted', 'validated'].includes(e.status)).slice(-1)[0]; return last ? html`${canEditEval(last) ? html`<a class="btn" href=${'#/evaluate/' + last.id}>${Icon('edit')} ${t('editReport')}</a>` : null}<a class="btn" href=${'#/print/' + last.id + '?mode=family&auto=1'}>${Icon('download')} ${t('downloadReport')}</a>` : null; })()}
         <a class="btn primary" href=${`#/evaluate?player=${id}${cur ? '&team=' + cur.team_id : ''}`}>${Icon('clipboard')} ${t('nav_evaluate')}</a>
         ${manage ? html`<button class="btn" onClick=${() => setEditing(true)}>${Icon('edit')} ${t('edit')}</button>` : null}
         ${player.archived ? html`<span class="badge st-returned">${t('archived')}</span>` : null}
@@ -119,7 +119,7 @@ export function PlayerView({ id }) {
     ${tab === 'evals' ? html`<section class="card flush">${evaluations.length ? html`<div class="table-wrap"><table class="table">
       <thead><tr><th>${t('date')}</th><th>${t('period')}</th><th class="hide-sm">${t('team')}</th><th>${t('author')}</th><th>${t('overall')}</th><th>${t('status')}</th><th></th></tr></thead>
       <tbody>${[...evaluations].reverse().map((e) => html`<tr><td>${fmtDate(e.eval_date)}</td><td>${e.eval_periods?.name || '—'}</td><td class="hide-sm">${e.teams?.name || '—'}</td><td>${e.profiles?.full_name || '—'}<small class="muted"> · ${t('role_' + e.author_role)}</small></td><td><${ScorePill} v=${e.overall} /></td><td><${StatusBadge} status=${e.status} /></td>
-        <td class="act"><a class="btn sm ghost" href=${'#/evaluation/' + e.id}>${Icon('eye', 16)}</a></td></tr>`)}</tbody></table></div>` : html`<${Empty} text=${t('noEvaluations')} />`}</section>` : null}
+        <td class="act">${canEditEval(e) ? html`<a class="btn sm ghost" href=${'#/evaluate/' + e.id} title=${t('editReport')}>${Icon('edit', 16)}</a>` : null}<a class="btn sm ghost" href=${'#/evaluation/' + e.id}>${Icon('eye', 16)}</a></td></tr>`)}</tbody></table></div>` : html`<${Empty} text=${t('noEvaluations')} />`}</section>` : null}
     ${tab === 'objectives' ? html`<${Objectives} player=${player} objectives=${objectives} evaluations=${done} reload=${reload} />` : null}
     ${tab === 'notes' ? html`<${Notes} player=${player} notes=${notes} reload=${reload} />` : null}
     ${tab === 'history' ? html`<section class="card"><ul class="timeline">${[...player.player_teams].sort((a, b) => b.joined_at.localeCompare(a.joined_at)).map((pt) => html`<li class=${pt.active ? 'on' : ''}><b>${pt.teams?.name}</b> <span class="muted">${pt.teams?.seasons?.name || ''} · ${pt.teams?.categories?.name || ''}</span><small>${fmtDate(pt.joined_at)} → ${pt.left_at ? fmtDate(pt.left_at) : t('current')}${pt.dorsal ? ' · #' + pt.dorsal : ''}</small></li>`)}</ul>

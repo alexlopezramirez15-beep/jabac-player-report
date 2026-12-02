@@ -157,6 +157,7 @@ const D = {
   goalkeepers: ['Porters', 'Porteros'], gkArea: ['Àrea de porters', 'Área de porteros'], noGoalkeepers: ['No hi ha porters en aquest equip.', 'No hay porteros en este equipo.'],
   gkAreaHelp: ['Pot veure i avaluar els porters de tots els equips.', 'Puede ver y evaluar a los porteros de todos los equipos.'],
   coordinators: ['Coordinadors', 'Coordinadores'], downloadReport: ['Descarregar informe', 'Descargar informe'], templateFor: ['Per a', 'Para'],
+  editReport: ['Editar informe', 'Editar informe'],
   moreNotes: ['Notes i observacions', 'Notas y observaciones'],
 };
 

@@ -15,6 +15,8 @@ export const isAdmin = () => store.profile?.role === 'superadmin';
 export const isCoord = () => store.profile?.role === 'coordinator';
 export const isCoach = () => store.profile?.role === 'coach';
 export const isManager = () => isAdmin() || isCoord();
+// pot editar un informe: l'autor mentre no estigui validat; coordinació i direcció sempre
+export const canEditEval = (e) => !!e && ((e.author_id === store.profile?.id && ['draft', 'returned', 'submitted'].includes(e.status)) || isManager());
 export const isGkArea = () => !!store.profile?.gk_area;
 // coordinadors d'un equip (principal + addicionals)
 export const COORD_EMBED = 'team_coordinators(coordinator_id, profiles(id,full_name,email))';

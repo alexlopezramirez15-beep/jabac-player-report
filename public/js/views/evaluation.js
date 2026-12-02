@@ -1,4 +1,4 @@
-import { html, useState, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, StatusBadge, PlayerPhoto, Empty, fmtDate, fmtDateTime, fullName, isManager, isAdmin, isCoach, me, go, posLabel, getVersion, Radar, Legend, axesFor, ScorePill, cls, titleCase, answerLabel, indicatorApplies, normalize, teamAverage, fmtScore, scoreColor } from '../lib.js';
+import { html, useState, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, StatusBadge, PlayerPhoto, Empty, fmtDate, fmtDateTime, fullName, isManager, isAdmin, isCoach, me, go, posLabel, getVersion, Radar, Legend, axesFor, ScorePill, cls, titleCase, answerLabel, indicatorApplies, normalize, teamAverage, fmtScore, scoreColor, canEditEval } from '../lib.js';
 
 export function EvaluationView({ id }) {
   const refs = useRefs();
@@ -27,7 +27,7 @@ export function EvaluationView({ id }) {
     cmp.coord && counterpart && { name: t('role_' + counterpart.author_role) + ' · ' + (counterpart.author?.full_name || ''), values: counterpart.scores, color: '#c8102e' },
   ].filter(Boolean);
   const canManage = isAdmin() || (me().role === 'coordinator' && [ev.teams?.coordinator_id, ...(ev.teams?.team_coordinators || []).map((c) => c.coordinator_id)].includes(me().id));
-  const canEdit = (['draft', 'returned'].includes(ev.status) && ev.author_id === me().id) || (canManage && ev.status !== 'validated');
+  const canEdit = canEditEval(ev) && (ev.author_id === me().id || canManage);
   const setStatus = async (status, extra = {}) => { await q(sb.from('evaluations').update({ status, ...extra }).eq('id', id)); toast(t('saved')); dispatchEvent(new Event('jpr:notif')); reload(); };
   const saveComment = async () => { await q(sb.from('evaluations').update({ coordinator_comment: comment }).eq('id', id)); setComment(null); reload(); };
   const del = async () => { if (!confirm(t('confirmDelete'))) return; await q(sb.from('evaluations').delete().eq('id', id)); go(ev.team_id ? '/team/' + ev.team_id : '/'); };

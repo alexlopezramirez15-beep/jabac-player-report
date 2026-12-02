@@ -603,3 +603,11 @@ textarea.internal { background: #fbfaf5; border-style: dashed; }
   .cr-row > .icon-only { grid-column: 2 / 3; justify-self: end; width: 48px; }
   .cr-row > span:empty { display: none; }
 }
+.cr-row { grid-template-columns: minmax(0, 1fr) auto 168px 96px; }
+.cr-icons { display: flex; gap: 6px; justify-content: flex-end; }
+@media (max-width: 960px) {
+  .cr-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .cr-row > .cr-icons { grid-column: 2 / 3; }
+  .cr-row > .cr-icons:empty { display: none; }
+  .cr-icons .icon-only { width: 48px; }
+}

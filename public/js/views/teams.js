@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fmtDateTime, fullName, isAdmin, isManager, isCoord, me, go, posLabel, templateForTeam, latestVersion, getVersion, COORD_EMBED, coordNames, teamCoordIds, isTeamCoord, GkBadge, isGK, Radar, Legend, axesFor, teamAverage, ScorePill, daysUntil, cls, logAction, titleCase, downloadFile, store } from '../lib.js';
+import { html, useState, useEffect, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fmtDateTime, fullName, isAdmin, isManager, isCoord, me, go, posLabel, templateForTeam, latestVersion, getVersion, COORD_EMBED, coordNames, teamCoordIds, isTeamCoord, GkBadge, isGK, Radar, Legend, axesFor, teamAverage, ScorePill, daysUntil, cls, logAction, canEditEval, titleCase, downloadFile, store } from '../lib.js';
 import { loadWorkspace, requestStatus } from './data.js';
 import { PlayerForm } from './player.js';
 
@@ -133,7 +133,7 @@ function Roster({ team, roster, evaluations, manage, refs, reload }) {
         <td class="hide-sm">${posLabel(r.players.main_position)}</td>
         <td class="hide-sm">${fmtDate(r.players.birth_date)}</td>
         <td>${e ? html`<${ScorePill} v=${e.overall} />` : html`<span class="muted">—</span>`}</td>
-        <td class="act">${e ? html`<a class="btn sm ghost" href=${'#/print/' + e.id + '?mode=family&auto=1'} title=${t('downloadReport')}>${Icon('download', 16)}</a>` : null}<a class="btn sm ghost" href=${`#/evaluate?team=${team.id}&player=${r.player_id}`} title=${t('nav_evaluate')}>${Icon('clipboard', 16)}</a>
+        <td class="act">${e && canEditEval(e) ? html`<a class="btn sm ghost" href=${'#/evaluate/' + e.id} title=${t('editReport')}>${Icon('edit', 16)}</a>` : null}${e ? html`<a class="btn sm ghost" href=${'#/print/' + e.id + '?mode=family&auto=1'} title=${t('downloadReport')}>${Icon('download', 16)}</a>` : null}<a class="btn sm ghost" href=${`#/evaluate?team=${team.id}&player=${r.player_id}`} title=${t('nav_evaluate')}>${Icon('clipboard', 16)}</a>
           ${manage ? html`<button class="btn sm ghost" title=${t('moveTeam')} onClick=${() => setMoving(r)}>${Icon('arrowRight', 16)}</button><button class="btn sm ghost" title=${t('removeFromTeam')} onClick=${() => remove(r)}>${Icon('x', 16)}</button>` : null}</td>
       </tr>`; })}</tbody></table></div>` : html`<${Empty} />`}
     ${adding ? html`<${PlayerForm} refs=${refs} teamId=${team.id} onClose=${() => setAdding(false)} onSaved=${() => { setAdding(false); reload(); }} />` : null}

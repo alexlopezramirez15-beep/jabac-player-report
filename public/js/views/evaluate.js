@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useMemo, useRef, useCallback, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fullName, isManager, isCoach, me, go, posLabel, templateForTeam, templateForPlayer, GkBadge, latestVersion, getVersion, Radar, Legend, axesFor, computeScores, indicatorApplies, normalize, ScorePill, cls, debounce, titleCase, strengthsAndImprovements, scoreColor, fmtScore } from '../lib.js';
+import { html, useState, useEffect, useMemo, useRef, useCallback, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fullName, isManager, isCoach, me, go, posLabel, templateForTeam, templateForPlayer, GkBadge, latestVersion, getVersion, Radar, Legend, axesFor, computeScores, indicatorApplies, normalize, ScorePill, cls, debounce, canEditEval, titleCase, strengthsAndImprovements, scoreColor, fmtScore } from '../lib.js';
 import { SUPABASE_URL } from '../config.js';
 import { ObjectiveForm } from './player.js';
 
@@ -106,7 +106,7 @@ function EvalForm({ id }) {
   if (!refs || st.loading) return html`<${Loading} />`;
   if (!st.data) return html`<${Empty} />`;
   const { ev } = st.data;
-  const editable = ['draft', 'returned'].includes(ev.status) && ev.author_id === me().id || (isManager() && ev.status !== 'validated');
+  const editable = canEditEval(ev);
   if (!editable) return html`<${Redirect} to=${'/evaluation/' + id} />`;
   return html`<${EvalEditor} data=${st.data} refs=${refs} />`;
 }
@@ -259,7 +259,7 @@ function EvalEditor({ data, refs }) {
       <button class="btn ghost mob-only" onClick=${() => setShowResult(!showResult)}>${Icon('radar')} ${t('viewResult')}</button>
       <div class="grow"></div>
       <button class="btn" onClick=${() => finish('draft')}>${t('saveDraft')}</button>
-      ${isManager() && ev.author_id === me().id ? html`<button class="btn primary" onClick=${() => finish('validated')}>${Icon('check')} ${t('submitValidate')}</button>` : html`<button class="btn primary" onClick=${() => finish('submitted')}>${t('submit')} ${Icon('arrowRight')}</button>`}
+      ${isManager() && (ev.author_id === me().id || ev.status === 'validated') ? html`<button class="btn primary" onClick=${() => finish('validated')}>${Icon('check')} ${t('submitValidate')}</button>` : html`<button class="btn primary" onClick=${() => finish('submitted')}>${t('submit')} ${Icon('arrowRight')}</button>`}
     </footer>
     ${objOpen ? html`<${ObjectiveForm} o=${{ status: 'pending', progress: 0, evaluation_id: ev.id }} onClose=${() => setObjOpen(false)} onSave=${async (o) => { await q(sb.from('objectives').insert({ title: o.title, description: o.description || null, status: o.status, progress: +o.progress || 0, due_date: o.due_date || null, player_id: player.id, evaluation_id: ev.id, created_by: me().id, needs_review: !isManager() })); toast(t('saved')); setObjOpen(false); }} />` : null}
   </div>`;
