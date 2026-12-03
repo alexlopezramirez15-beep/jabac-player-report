@@ -1,3 +1,5 @@
+import { PlayerForm } from './player.js';
+import { Modal, Field } from '../lib.js';
 import { html, useState, useEffect, sb, q, t, toast, useRefs, useAsync, Loading, Icon, StatusBadge, PlayerPhoto, Empty, fullName, posLabel, fmtDate, daysUntil, me, go, cls, templateForTeam, templateForPlayer, GkBadge, isGK, latestVersion, ScorePill, COORD_EMBED, canEditEval } from '../lib.js';
 
 // Període "actual" d'una temporada: el que inclou avui, si no el darrer començat, si no el primer
@@ -49,15 +51,20 @@ export function CoachHome({ gkOnly = false }) {
   }, [gkOnly]);
   const [period, setPeriod] = useState({});
   const [busy, setBusy] = useState(null);
+  const [addFor, setAddFor] = useState(null); const [codeOpen, setCodeOpen] = useState(false);
   if (!refs || st.loading && !st.data) return html`<${Loading} />`;
+  const modals = html`${addFor ? html`<${PlayerForm} refs=${refs} teamId=${addFor} onClose=${() => setAddFor(null)} onSaved=${() => { setAddFor(null); reload(); }} />` : null}
+    ${codeOpen ? html`<${JoinTeam} onClose=${() => setCodeOpen(false)} onDone=${() => { setCodeOpen(false); reload(); }} />` : null}`;
+  const joinBtn = !gkOnly ? html`<button class="btn" onClick=${() => setCodeOpen(true)}>${Icon('key')} ${t('addTeamCode')}</button>` : null;
   const { teams, roster, requests, evals } = st.data;
   const p = me();
   const shown = gkOnly ? teams.filter((tm) => roster.some((r) => r.team_id === tm.id)).sort((a, b) => (a.categories?.sort_order ?? 99) - (b.categories?.sort_order ?? 99)) : teams;
   if (!shown.length) return html`<div class="page narrow"><div class="page-head"><h1>${gkOnly ? t('goalkeepers') : t('hello') + ', ' + (p.full_name || '').split(' ')[0]}</h1></div>
-    <section class="card"><${Empty} text=${gkOnly ? t('noGoalkeepers') : t('noTeamYet')} /></section></div>`;
+    <section class="card"><${Empty} text=${gkOnly ? t('noGoalkeepers') : t('noTeamYet')}>${joinBtn}</${Empty}></section>${modals}</div>`;
 
   return html`<div class="page">
-    <div class="page-head"><div><p class="eyebrow">${gkOnly ? t('gkArea') : t('role_coach')}</p><h1>${gkOnly ? t('goalkeepers') : t('hello') + ', ' + (p.full_name || '').split(' ')[0]}</h1></div></div>
+    <div class="page-head"><div><p class="eyebrow">${gkOnly ? t('gkArea') : t('role_coach')}</p><h1>${gkOnly ? t('goalkeepers') : t('hello') + ', ' + (p.full_name || '').split(' ')[0]}</h1></div>${joinBtn}</div>
+    ${modals}
     ${shown.map((team) => {
       const ctx = teamContext(team, requests, refs, period[team.id]);
       const tp = refs.templates.find((x) => x.id === ctx.templateId);
@@ -78,6 +85,7 @@ export function CoachHome({ gkOnly = false }) {
           <div class="ct-r"><div class="big-pct"><b>${done}/${players.length}</b><span>${t('kpi_completed')}</span></div></div>
         </header>
         <div class="period-chips" role="radiogroup" aria-label=${t('period')}>
+          ${!gkOnly ? html`<button class="btn sm primary add-player" onClick=${() => setAddFor(team.id)}>${Icon('plus', 16)} ${t('addPlayer')}</button>` : null}
           ${periods.map((x) => html`<button role="radio" aria-checked=${x.id === ctx.periodId} class=${cls('chip', x.id === ctx.periodId && 'on')} onClick=${() => setPeriod({ ...period, [team.id]: x.id })}>${x.name}</button>`)}
         </div>
         ${players.length ? html`<ul class="coach-roster">${players.map((r) => {
@@ -97,4 +105,20 @@ export function CoachHome({ gkOnly = false }) {
       </section>`;
     })}
   </div>`;
+}
+
+function JoinTeam({ onClose, onDone }) {
+  const [code, setCode] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const go_ = async (e) => {
+    e.preventDefault(); setBusy(true); setErr('');
+    const { data, error } = await sb.rpc('redeem_code', { p_code: code.trim() });
+    setBusy(false);
+    if (error || !data?.ok) setErr(t('codeInvalid')); else { toast(t('teamAdded')); onDone(); }
+  };
+  return html`<${Modal} title=${t('addTeamCode')} onClose=${onClose}><form class="form" onSubmit=${go_}>
+    <p class="muted">${t('addTeamCodeHelp')}</p>
+    <${Field} label=${t('accessCode')}><input class="code-input" value=${code} onInput=${(e) => setCode(e.target.value.toUpperCase().replace(/\s/g, ''))} maxlength="12" autofocus required /></${Field}>
+    ${err ? html`<p class="form-msg">${err}</p>` : null}
+    <div class="form-actions"><button type="button" class="btn" onClick=${onClose}>${t('cancel')}</button><button class="btn primary" disabled=${busy}>${t('add')}</button></div>
+  </form></${Modal}>`;
 }

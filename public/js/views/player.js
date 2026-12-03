@@ -82,6 +82,7 @@ export function PlayerView({ id }) {
   const { player, evaluations, objectives, notes } = st.data;
   const cur = player.player_teams.find((x) => x.active);
   const manage = isManager();
+  const canEditPlayer = manage || player.created_by === me().id;
   const done = evaluations.filter((e) => ['submitted', 'validated'].includes(e.status));
   const archive = async () => { await q(sb.from('players').update({ archived: !player.archived, archived_at: player.archived ? null : new Date().toISOString() }).eq('id', id)); reload(); };
   const gdprExport = async () => { const d = await q(sb.rpc('gdpr_export_player', { p_player: id })); downloadFile(`rgpd_${fullName(player).replace(/\s+/g, '_')}.json`, JSON.stringify(d, null, 2), 'application/json'); };
@@ -110,7 +111,7 @@ export function PlayerView({ id }) {
       <div class="ph-actions">
         ${(() => { const last = evaluations.filter((e) => ['submitted', 'validated'].includes(e.status)).slice(-1)[0]; return last ? html`${canEditEval(last) ? html`<a class="btn" href=${'#/evaluate/' + last.id}>${Icon('edit')} ${t('editReport')}</a>` : null}<a class="btn" href=${'#/print/' + last.id + '?mode=family&auto=1'}>${Icon('download')} ${t('downloadReport')}</a>` : null; })()}
         <a class="btn primary" href=${`#/evaluate?player=${id}${cur ? '&team=' + cur.team_id : ''}`}>${Icon('clipboard')} ${t('nav_evaluate')}</a>
-        ${manage ? html`<button class="btn" onClick=${() => setEditing(true)}>${Icon('edit')} ${t('edit')}</button>` : null}
+        ${canEditPlayer ? html`<button class="btn" onClick=${() => setEditing(true)}>${Icon('edit')} ${t('edit')}</button>` : null}
         ${player.archived ? html`<span class="badge st-returned">${t('archived')}</span>` : null}
       </div>
     </div>

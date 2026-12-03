@@ -611,3 +611,5 @@ textarea.internal { background: #fbfaf5; border-style: dashed; }
   .cr-row > .cr-icons:empty { display: none; }
   .cr-icons .icon-only { width: 48px; }
 }
+.period-chips .add-player { margin-right: auto; order: 99; }
+.page-head > .btn { align-self: center; }

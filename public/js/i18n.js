@@ -158,6 +158,8 @@ const D = {
   gkAreaHelp: ['Pot veure i avaluar els porters de tots els equips.', 'Puede ver y evaluar a los porteros de todos los equipos.'],
   coordinators: ['Coordinadors', 'Coordinadores'], downloadReport: ['Descarregar informe', 'Descargar informe'], templateFor: ['Per a', 'Para'],
   editReport: ['Editar informe', 'Editar informe'],
+  addTeamCode: ['Afegir un altre equip', 'Añadir otro equipo'], addTeamCodeHelp: ['Introdueix el codi de l\'altre equip que entrenes. Veuràs tots els teus equips en aquesta pantalla.', 'Introduce el código del otro equipo que entrenas. Verás todos tus equipos en esta pantalla.'],
+  teamAdded: ['Equip afegit', 'Equipo añadido'],
   moreNotes: ['Notes i observacions', 'Notas y observaciones'],
 };
 
