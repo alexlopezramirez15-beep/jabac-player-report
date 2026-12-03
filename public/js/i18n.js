@@ -169,7 +169,7 @@ export function setLang(l) { lang = l; try { localStorage.setItem('jpr_lang', l)
 export function t(key) { const e = D[key]; if (!e) return key; return lang === 'es' ? e[1] : e[0]; }
 
 export const POSITIONS = {
-  GK: ['Porter/a', 'Portero/a'], CB: ['Central', 'Central'], FB: ['Lateral', 'Lateral'], DM: ['Migcentre defensiu', 'Mediocentro defensivo'],
+  GK: ['Porter/a', 'Portero/a'], CB: ['Central', 'Central'], FB: ['Lateral', 'Lateral'], DM: ['Migcentre', 'Mediocentro'],
   CM: ['Interior', 'Interior'], AM: ['Mitjapunta', 'Mediapunta'], W: ['Extrem', 'Extremo'], ST: ['Davanter/a', 'Delantero/a'],
 };
 export const posLabel = (p) => POSITIONS[p] ? POSITIONS[p][lang === 'es' ? 1 : 0] : (p || '—');
