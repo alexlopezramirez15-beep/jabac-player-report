@@ -17,6 +17,14 @@ export const isCoach = () => store.profile?.role === 'coach';
 export const isManager = () => isAdmin() || isCoord();
 // pot editar un informe: l'autor mentre no estigui validat; coordinació i direcció sempre
 export const canEditEval = (e) => !!e && ((e.author_id === store.profile?.id && ['draft', 'returned', 'submitted'].includes(e.status)) || isManager());
+// Elimina el jugador de tota l'app (foto inclosa). Retorna true si s'ha eliminat.
+export async function deletePlayerEverywhere(player) {
+  if (!confirm(t('deletePlayerConfirm').replace('{name}', `${player.first_name || ''} ${player.last_name || ''}`.trim()))) return false;
+  const { data: files } = await sb.storage.from('player-photos').list(player.id);
+  if (files?.length) await sb.storage.from('player-photos').remove(files.map((f) => `${player.id}/${f.name}`));
+  await q(sb.rpc('delete_player_everywhere', { p_player: player.id }));
+  toast(t('playerDeleted')); return true;
+}
 export const isGkArea = () => !!store.profile?.gk_area;
 // coordinadors d'un equip (principal + addicionals)
 export const COORD_EMBED = 'team_coordinators(coordinator_id, profiles(id,full_name,email))';

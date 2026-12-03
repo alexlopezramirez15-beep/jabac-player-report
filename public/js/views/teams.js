@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fmtDateTime, fullName, isAdmin, isManager, isCoord, me, go, posLabel, templateForTeam, latestVersion, getVersion, COORD_EMBED, coordNames, teamCoordIds, isTeamCoord, GkBadge, isGK, Radar, Legend, axesFor, teamAverage, ScorePill, daysUntil, cls, logAction, canEditEval, titleCase, downloadFile, store, isCoach } from '../lib.js';
+import { html, useState, useEffect, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fmtDateTime, fullName, isAdmin, isManager, isCoord, me, go, posLabel, templateForTeam, latestVersion, getVersion, COORD_EMBED, coordNames, teamCoordIds, isTeamCoord, GkBadge, isGK, Radar, Legend, axesFor, teamAverage, ScorePill, daysUntil, cls, logAction, canEditEval, titleCase, downloadFile, store, isCoach, deletePlayerEverywhere } from '../lib.js';
 import { loadWorkspace, requestStatus } from './data.js';
 import { PlayerForm } from './player.js';
 
@@ -121,7 +121,7 @@ function Roster({ team, roster, evaluations, manage, refs, reload }) {
   const [adding, setAdding] = useState(false); const [importing, setImporting] = useState(false); const [moving, setMoving] = useState(null);
   const active = roster.filter((r) => r.active && r.players && !r.players.archived);
   const last = (pid) => evaluations.filter((e) => e.player_id === pid && ['submitted', 'validated'].includes(e.status)).slice(-1)[0];
-  const remove = async (r) => { if (!confirm(t('removeFromTeam') + '?')) return; await q(sb.from('player_teams').update({ active: false, left_at: new Date().toISOString().slice(0, 10) }).eq('id', r.id)); reload(); };
+  const remove = async (r) => { if (await deletePlayerEverywhere(r.players)) reload(); };
   return html`<section class="card flush">
     ${manage || isCoach() ? html`<div class="card-tools"><button class="btn primary sm" onClick=${() => setAdding(true)}>${Icon('plus')} ${t('addPlayer')}</button><button class="btn sm" onClick=${() => setImporting(true)}>${Icon('upload')} ${t('importPlayers')}</button></div>` : null}
     ${active.length ? html`<div class="table-wrap"><table class="table">
@@ -134,7 +134,7 @@ function Roster({ team, roster, evaluations, manage, refs, reload }) {
         <td class="hide-sm">${fmtDate(r.players.birth_date)}</td>
         <td>${e ? html`<${ScorePill} v=${e.overall} />` : html`<span class="muted">—</span>`}</td>
         <td class="act">${e && canEditEval(e) ? html`<a class="btn sm ghost" href=${'#/evaluate/' + e.id} title=${t('editReport')}>${Icon('edit', 16)}</a>` : null}${e ? html`<a class="btn sm ghost" href=${'#/print/' + e.id + '?mode=family&auto=1'} title=${t('downloadReport')}>${Icon('download', 16)}</a>` : null}<a class="btn sm ghost" href=${`#/evaluate?team=${team.id}&player=${r.player_id}`} title=${t('nav_evaluate')}>${Icon('clipboard', 16)}</a>
-          ${manage ? html`<button class="btn sm ghost" title=${t('moveTeam')} onClick=${() => setMoving(r)}>${Icon('arrowRight', 16)}</button><button class="btn sm ghost" title=${t('removeFromTeam')} onClick=${() => remove(r)}>${Icon('x', 16)}</button>` : null}</td>
+          ${manage ? html`<button class="btn sm ghost" title=${t('moveTeam')} onClick=${() => setMoving(r)}>${Icon('arrowRight', 16)}</button><button class="btn sm ghost danger" title=${t('deletePlayer')} onClick=${() => remove(r)}>${Icon('trash', 16)}</button>` : null}</td>
       </tr>`; })}</tbody></table></div>` : html`<${Empty} />`}
     ${adding ? html`<${PlayerForm} refs=${refs} teamId=${team.id} onClose=${() => setAdding(false)} onSaved=${() => { setAdding(false); reload(); }} />` : null}
     ${importing ? html`<${ImportPlayers} team=${team} refs=${refs} onClose=${() => setImporting(false)} onDone=${() => { setImporting(false); reload(); }} />` : null}

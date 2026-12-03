@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fmtDateTime, fullName, age, isAdmin, isManager, me, go, posLabel, getVersion, Radar, Legend, LineChart, axesFor, ScorePill, cls, logAction, titleCase, downloadFile, strengthsAndImprovements, SERIES_COLORS, teamAverage , GkBadge, isGK, canEditEval } from '../lib.js';
+import { html, useState, useEffect, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fmtDateTime, fullName, age, isAdmin, isManager, me, go, posLabel, getVersion, Radar, Legend, LineChart, axesFor, ScorePill, cls, logAction, titleCase, downloadFile, strengthsAndImprovements, SERIES_COLORS, teamAverage , GkBadge, isGK, canEditEval, deletePlayerEverywhere } from '../lib.js';
 import { POSITIONS } from '../i18n.js';
 
 export function PlayersView() {
@@ -86,12 +86,7 @@ export function PlayerView({ id }) {
   const done = evaluations.filter((e) => ['submitted', 'validated'].includes(e.status));
   const archive = async () => { await q(sb.from('players').update({ archived: !player.archived, archived_at: player.archived ? null : new Date().toISOString() }).eq('id', id)); reload(); };
   const gdprExport = async () => { const d = await q(sb.rpc('gdpr_export_player', { p_player: id })); downloadFile(`rgpd_${fullName(player).replace(/\s+/g, '_')}.json`, JSON.stringify(d, null, 2), 'application/json'); };
-  const gdprDelete = async () => {
-    if (!confirm(t('gdprDelete') + ' — ' + fullName(player) + '\n\n' + t('confirmDelete'))) return;
-    const { data: files } = await sb.storage.from('player-photos').list(id);
-    if (files?.length) await sb.storage.from('player-photos').remove(files.map((f) => `${id}/${f.name}`));
-    await q(sb.rpc('gdpr_delete_player', { p_player: id })); toast(t('saved')); go('/players');
-  };
+  const gdprDelete = async () => { if (await deletePlayerEverywhere(player)) go(cur ? '/team/' + cur.team_id : '/players'); };
   return html`<div class="page">
     <a class="crumb" href=${cur ? '#/team/' + cur.team_id : '#/players'}>${Icon('back', 16)} ${cur?.teams?.name || t('players')}</a>
     <div class="player-head">
@@ -111,7 +106,7 @@ export function PlayerView({ id }) {
       <div class="ph-actions">
         ${(() => { const last = evaluations.filter((e) => ['submitted', 'validated'].includes(e.status)).slice(-1)[0]; return last ? html`${canEditEval(last) ? html`<a class="btn" href=${'#/evaluate/' + last.id}>${Icon('edit')} ${t('editReport')}</a>` : null}<a class="btn" href=${'#/print/' + last.id + '?mode=family&auto=1'}>${Icon('download')} ${t('downloadReport')}</a>` : null; })()}
         <a class="btn primary" href=${`#/evaluate?player=${id}${cur ? '&team=' + cur.team_id : ''}`}>${Icon('clipboard')} ${t('nav_evaluate')}</a>
-        ${canEditPlayer ? html`<button class="btn" onClick=${() => setEditing(true)}>${Icon('edit')} ${t('edit')}</button>` : null}
+        ${canEditPlayer ? html`<button class="btn" onClick=${() => setEditing(true)}>${Icon('edit')} ${t('edit')}</button><button class="btn danger" onClick=${gdprDelete}>${Icon('trash')} ${t('deletePlayer')}</button>` : null}
         ${player.archived ? html`<span class="badge st-returned">${t('archived')}</span>` : null}
       </div>
     </div>
@@ -125,7 +120,7 @@ export function PlayerView({ id }) {
     ${tab === 'notes' ? html`<${Notes} player=${player} notes=${notes} reload=${reload} />` : null}
     ${tab === 'history' ? html`<section class="card"><ul class="timeline">${[...player.player_teams].sort((a, b) => b.joined_at.localeCompare(a.joined_at)).map((pt) => html`<li class=${pt.active ? 'on' : ''}><b>${pt.teams?.name}</b> <span class="muted">${pt.teams?.seasons?.name || ''} · ${pt.teams?.categories?.name || ''}</span><small>${fmtDate(pt.joined_at)} → ${pt.left_at ? fmtDate(pt.left_at) : t('current')}${pt.dorsal ? ' · #' + pt.dorsal : ''}</small></li>`)}</ul>
       ${manage ? html`<div class="danger-zone"><button class="btn sm" onClick=${archive}>${Icon('archive', 16)} ${player.archived ? t('unarchive') : t('archive')}</button>
-        ${isAdmin() ? html`<button class="btn sm" onClick=${gdprExport}>${Icon('download', 16)} ${t('gdprExport')}</button><button class="btn sm danger" onClick=${gdprDelete}>${Icon('trash', 16)} ${t('gdprDelete')}</button>` : null}</div>` : null}
+        ${isAdmin() ? html`<button class="btn sm" onClick=${gdprExport}>${Icon('download', 16)} ${t('gdprExport')}</button>` : null}${canEditPlayer ? html`<button class="btn sm danger" onClick=${gdprDelete}>${Icon('trash', 16)} ${t('deletePlayer')}</button>` : null}</div>` : null}
     </section>` : null}
     ${editing ? html`<${PlayerForm} refs=${refs} player=${player} onClose=${() => setEditing(false)} onSaved=${() => { setEditing(false); reload(); }} />` : null}
   </div>`;

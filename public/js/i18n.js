@@ -160,6 +160,8 @@ const D = {
   editReport: ['Editar informe', 'Editar informe'],
   addTeamCode: ['Afegir un altre equip', 'Añadir otro equipo'], addTeamCodeHelp: ['Introdueix el codi de l\'altre equip que entrenes. Veuràs tots els teus equips en aquesta pantalla.', 'Introduce el código del otro equipo que entrenas. Verás todos tus equipos en esta pantalla.'],
   teamAdded: ['Equip afegit', 'Equipo añadido'],
+  deletePlayer: ['Eliminar jugador', 'Eliminar jugador'], playerDeleted: ['Jugador eliminat', 'Jugador eliminado'],
+  deletePlayerConfirm: ['S\'eliminarà {name} de tota l\'aplicació: fitxa, equips, informes, objectius, observacions i foto. No es pot desfer. Continuar?', 'Se eliminará {name} de toda la aplicación: ficha, equipos, informes, objetivos, observaciones y foto. No se puede deshacer. ¿Continuar?'],
   moreNotes: ['Notes i observacions', 'Notas y observaciones'],
 };
 
