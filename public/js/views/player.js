@@ -48,7 +48,7 @@ export function PlayerForm({ refs, player, teamId, onClose, onSaved }) {
     <form class="form" onSubmit=${save}>
       <div class="row2"><${Field} label=${t('firstName')}><input value=${f.first_name || ''} onInput=${(e) => setF({ ...f, first_name: e.target.value })} required /></${Field}>
         <${Field} label=${t('lastName')}><input value=${f.last_name || ''} onInput=${(e) => setF({ ...f, last_name: e.target.value })} /></${Field}></div>
-      <div class="row2"><${Field} label=${t('birthDate')}><input type="date" value=${f.birth_date || ''} onInput=${(e) => setF({ ...f, birth_date: e.target.value })} /></${Field}>
+      <div>
         ${!player && teamId ? html`<${Field} label=${t('dorsal')}><input type="number" min="0" max="99" value=${dorsal} onInput=${(e) => setDorsal(e.target.value)} /></${Field}>` : html`<${Field} label=${t('joinedSeason')}><${Select} value=${f.joined_season_id} onChange=${(v) => setF({ ...f, joined_season_id: v })} placeholder="—" options=${refs.seasons.map((s) => ({ value: s.id, label: s.name }))} /></${Field}>`}</div>
       <div class="field"><span>${t('playerType')} *</span><div class="seg">${['player', 'goalkeeper'].map((k) => html`<button type="button" class=${cls('seg-btn', (f.player_type || 'player') === k && 'on')} onClick=${() => setF({ ...f, player_type: k, main_position: k === 'goalkeeper' ? 'GK' : (f.main_position === 'GK' ? null : f.main_position) })}>${t('type_' + k)}</button>`)}</div></div>
       <div class="row2"><${Field} label=${t('mainPosition')}><${Select} value=${f.main_position} onChange=${(v) => setF({ ...f, main_position: v })} placeholder="—" options=${Object.keys(POSITIONS).map((k) => ({ value: k, label: posLabel(k) }))} /></${Field}>

@@ -53,7 +53,7 @@ const D = {
   removeCoach: ['Desvincular', 'Desvincular'], requests: ['Sol·licituds d\'informes', 'Solicitudes de informes'], newRequest: ['Sol·licitar informes', 'Solicitar informes'],
   dueDate: ['Data límit', 'Fecha límite'], note: ['Nota', 'Nota'], done: ['Fets', 'Hechos'], teamStats: ['Estadístiques col·lectives', 'Estadísticas colectivas'],
   teamAverage: ['Mitjana de l\'equip', 'Media del equipo'], importPlayers: ['Importar Excel / CSV', 'Importar Excel / CSV'], addPlayer: ['Afegir jugador/a', 'Añadir jugador/a'],
-  importHelp: ['Columnes: nom, cognoms, data_naixement (AAAA-MM-DD o DD/MM/AAAA), dorsal, posicio, peu (dreta/esquerra/ambdues)', 'Columnas: nom, cognoms, data_naixement (AAAA-MM-DD o DD/MM/AAAA), dorsal, posicio, peu (dreta/esquerra/ambdues)'],
+  importHelp: ['Columnes: nom, cognoms, dorsal, tipus (jugador/porter), posicio, peu (dreta/esquerra/ambdues)', 'Columnas: nom, cognoms, dorsal, tipus (jugador/porter), posicio, peu (dreta/esquerra/ambdues)'],
   downloadTemplateCsv: ['Descarregar plantilla CSV', 'Descargar plantilla CSV'], imported: ['jugadors importats', 'jugadores importados'],
   rowsFound: ['files trobades', 'filas encontradas'], confirmImport: ['Importar', 'Importar'], moveTeam: ['Canviar d\'equip', 'Cambiar de equipo'],
   removeFromTeam: ['Treure de l\'equip', 'Quitar del equipo'], noCoaches: ['Encara no hi ha entrenadors vinculats.', 'Todavía no hay entrenadores vinculados.'],
