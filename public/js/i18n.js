@@ -78,7 +78,7 @@ const D = {
   saveDraft: ['Desar esborrany', 'Guardar borrador'], submit: ['Enviar a coordinació', 'Enviar a coordinación'], submitValidate: ['Desar i validar', 'Guardar y validar'],
   nextPlayer: ['Següent jugador', 'Siguiente jugador'], viewResult: ['Veure resultat', 'Ver resultado'], notEvaluated: ['Sense avaluar', 'Sin evaluar'],
   missingRequired: ['Falten indicadors obligatoris', 'Faltan indicadores obligatorios'], submitted: ['Enviat', 'Enviado'],
-  st_draft: ['Esborrany', 'Borrador'], st_submitted: ['Pendent de validar', 'Pendiente de validar'], st_returned: ['Retornat', 'Devuelto'], st_validated: ['Validat', 'Validado'], st_none: ['Pendent', 'Pendiente'],
+  st_draft: ['Esborrany', 'Borrador'], st_submitted: ['Fet', 'Hecho'], st_returned: ['Retornat', 'Devuelto'], st_validated: ['Validat', 'Validado'], st_none: ['Pendent', 'Pendiente'],
   validate: ['Validar', 'Validar'], returnEval: ['Retornar per modificar', 'Devolver para modificar'], returnReason: ['Motiu de la devolució', 'Motivo de la devolución'],
   coordinatorComment: ['Valoració de coordinació', 'Valoración de coordinación'], coordinatorEval: ['Avaluació pròpia de coordinació', 'Evaluación propia de coordinación'],
   author: ['Autor/a', 'Autor/a'], score: ['Puntuació', 'Puntuación'], overall: ['Global', 'Global'], evaluatedBy: ['Avaluat per', 'Evaluado por'],
@@ -162,6 +162,7 @@ const D = {
   teamAdded: ['Equip afegit', 'Equipo añadido'],
   deletePlayer: ['Eliminar jugador', 'Eliminar jugador'], playerDeleted: ['Jugador eliminat', 'Jugador eliminado'],
   deletePlayerConfirm: ['S\'eliminarà {name} de tota l\'aplicació: fitxa, equips, informes, objectius, observacions i foto. No es pot desfer. Continuar?', 'Se eliminará {name} de toda la aplicación: ficha, equipos, informes, objetivos, observaciones y foto. No se puede deshacer. ¿Continuar?'],
+  reportSaved: ['Informe desat', 'Informe guardado'],
   moreNotes: ['Notes i observacions', 'Notas y observaciones'],
 };
 

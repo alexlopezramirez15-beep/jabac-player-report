@@ -169,6 +169,14 @@ function EvalEditor({ data, refs }) {
     const si = strengthsAndImprovements(structure, answers, player, ev.teams?.category_id);
     setTexts((x) => ({ ...x, strengths: x.strengths || si.top.map((i) => '• ' + titleCase(i.ind.name)).join('\n'), improvements: x.improvements || si.low.map((i) => '• ' + titleCase(i.ind.name)).join('\n') }));
   };
+  // Un sol botó: desa l'informe com a fet i torna a l'equip
+  const saveFinal = async () => {
+    if (scores.missingRequired > 0) { autosave.flush(); toast(t('missingRequired') + ` (${scores.missingRequired})`, 'error'); return; }
+    const status = isManager() && (ev.author_id === me().id || ev.status === 'validated') ? 'validated' : (ev.status === 'validated' ? 'validated' : 'submitted');
+    try { await persist({ status }); } catch { return; }
+    toast(t('reportSaved'));
+    go(isCoach() ? '/' : ev.team_id ? '/team/' + ev.team_id : '/');
+  };
   const finish = async (status) => {
     if (status !== 'draft' && scores.missingRequired > 0) { toast(t('missingRequired') + ` (${scores.missingRequired})`, 'error'); return; }
     try { await persist(status === 'draft' ? {} : { status }); } catch { return; }
@@ -258,8 +266,7 @@ function EvalEditor({ data, refs }) {
     <footer class="eval-foot">
       <button class="btn ghost mob-only" onClick=${() => setShowResult(!showResult)}>${Icon('radar')} ${t('viewResult')}</button>
       <div class="grow"></div>
-      <button class="btn" onClick=${() => finish('draft')}>${t('saveDraft')}</button>
-      ${isManager() && (ev.author_id === me().id || ev.status === 'validated') ? html`<button class="btn primary" onClick=${() => finish('validated')}>${Icon('check')} ${t('submitValidate')}</button>` : html`<button class="btn primary" onClick=${() => finish('submitted')}>${t('submit')} ${Icon('arrowRight')}</button>`}
+      <button class="btn primary big-save" onClick=${saveFinal}>${Icon('check')} ${t('save')}</button>
     </footer>
     ${objOpen ? html`<${ObjectiveForm} o=${{ status: 'pending', progress: 0, evaluation_id: ev.id }} onClose=${() => setObjOpen(false)} onSave=${async (o) => { await q(sb.from('objectives').insert({ title: o.title, description: o.description || null, status: o.status, progress: +o.progress || 0, due_date: o.due_date || null, player_id: player.id, evaluation_id: ev.id, created_by: me().id, needs_review: !isManager() })); toast(t('saved')); setObjOpen(false); }} />` : null}
   </div>`;

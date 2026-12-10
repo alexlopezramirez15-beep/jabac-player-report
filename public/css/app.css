@@ -613,3 +613,5 @@ textarea.internal { background: #fbfaf5; border-style: dashed; }
 }
 .period-chips .add-player { margin-right: auto; order: 99; }
 .page-head > .btn { align-self: center; }
+.eval-foot .big-save { min-width: 180px; min-height: 46px; font-size: 16px; }
+@media (max-width: 560px) { .eval-foot .big-save { flex: 1 1 auto; min-width: 0; } }
