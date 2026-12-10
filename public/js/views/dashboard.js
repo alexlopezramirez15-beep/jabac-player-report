@@ -53,7 +53,6 @@ function DashboardBody({ refs, ws, seasonId, setSeason, f, setF }) {
       <${Kpi} label=${t('kpi_requested')} v=${requested} />
       <${Kpi} label=${t('kpi_completed')} v=${completed} sub=${requested ? Math.round((completed / requested) * 100) + '%' : ''} />
       <${Kpi} label=${t('kpi_pending')} v=${Math.max(0, requested - completed)} warn />
-      <${Kpi} label=${t('kpi_toValidate')} v=${toValidate.length} warn=${toValidate.length > 0} />
     </div>
 
     ${isCoach() ? html`<section class="card">
@@ -87,13 +86,6 @@ function DashboardBody({ refs, ws, seasonId, setSeason, f, setF }) {
     </div>
 
     ${isManager() ? html`<div class="grid2">
-      <section class="card">
-        <h2>${t('pendingValidation')} <em class="count">${toValidate.length}</em></h2>
-        ${toValidate.length ? html`<ul class="list">${toValidate.slice(0, 12).map((e) => {
-          const pl = ws.players.find((x) => x.id === e.player_id) || ws.roster.find((r) => r.player_id === e.player_id)?.players;
-          return html`<li><a class="row-link" href=${'#/evaluation/' + e.id}><div><b>${fullName(pl)}</b><small>${ws.teams.find((x) => x.id === e.team_id)?.name} · ${e.profiles?.full_name || ''}</small></div><${StatusBadge} status=${e.status} />${Icon('chevron')}</a></li>`;
-        })}</ul>` : html`<${Empty} />`}
-      </section>
       <section class="card">
         <h2>${t('objectivesReview')} <em class="count">${objReview.length}</em></h2>
         ${objReview.length ? html`<ul class="list">${objReview.slice(0, 12).map((o) => html`<li><a class="row-link" href=${'#/player/' + o.player_id}><div><b>${o.title}</b><small>${fullName(o.players)} · ${t('obj_' + o.status)}</small></div><${Progress} value=${o.progress} />${Icon('chevron')}</a></li>`)}</ul>` : html`<${Empty} />`}

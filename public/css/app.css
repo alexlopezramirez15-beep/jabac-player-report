@@ -206,7 +206,7 @@ textarea.internal { background: #fbfaf5; border-style: dashed; }
 @keyframes pulse { 50% { transform: scale(.94); opacity: .8; } }
 
 /* ---------- dashboard ---------- */
-.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .kpi { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; box-shadow: var(--shadow); }
 .kpi span { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; }
 .kpi b { font: 800 38px/1 var(--display); }

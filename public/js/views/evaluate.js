@@ -174,7 +174,6 @@ function EvalEditor({ data, refs }) {
     if (scores.missingRequired > 0) { autosave.flush(); toast(t('missingRequired') + ` (${scores.missingRequired})`, 'error'); return; }
     const status = isManager() && (ev.author_id === me().id || ev.status === 'validated') ? 'validated' : (ev.status === 'validated' ? 'validated' : 'submitted');
     try { await persist({ status }); } catch { return; }
-    toast(t('reportSaved'));
     go(isCoach() ? '/' : ev.team_id ? '/team/' + ev.team_id : '/');
   };
   const finish = async (status) => {

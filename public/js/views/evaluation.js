@@ -39,15 +39,13 @@ export function EvaluationView({ id }) {
       <div class="grow"><h1>${fullName(player)}</h1>
         <p class="muted">${ver.templates?.name} v${ver.version} · ${ev.eval_periods?.name || ''} · ${fmtDate(ev.eval_date)} · ${ev.teams?.name || ''}</p>
         <p>${t('evaluatedBy')}: <b>${ev.author?.full_name || '—'}</b> (${t('role_' + ev.author_role)}) · <${StatusBadge} status=${ev.status} />
-          ${ev.validated_at ? html` · ${t('validatedBy')} <b>${ev.validator?.full_name || ''}</b> ${fmtDateTime(ev.validated_at)}` : null}</p></div>
+          </p></div>
       <div class="score-big"><span>${t('overall')}</span><b style=${`color:${scoreColor(ev.overall)}`}>${fmtScore(ev.overall)}</b><small>/ 10</small></div>
     </div>
     <div class="action-bar">
       <a class="btn" href=${'#/print/' + id + '?mode=family'} target="_blank">${Icon('file')} ${t('pdfFamily')}</a>
       ${!isCoach() ? html`<a class="btn" href=${'#/print/' + id + '?mode=internal'} target="_blank">${Icon('lock')} ${t('pdfInternal')}</a>` : null}
       ${canEdit ? html`<a class="btn" href=${'#/evaluate/' + id}>${Icon('edit')} ${t('edit')}</a>` : null}
-      ${canManage && ev.status === 'submitted' ? html`<button class="btn primary" onClick=${() => setStatus('validated')}>${Icon('check')} ${t('validate')}</button><button class="btn" onClick=${() => setRet(true)}>${Icon('back')} ${t('returnEval')}</button>` : null}
-      ${canManage && ev.status === 'validated' ? html`<button class="btn ghost" onClick=${() => setStatus('submitted')}>${t('st_submitted')}</button>` : null}
       ${canManage && ev.author_role === 'coach' ? html`<a class="btn ghost" href=${`#/evaluate?team=${ev.team_id || ''}&player=${player.id}&template=${ver.template_id}&period=${ev.period_id || ''}`}>${Icon('plus')} ${t('coordinatorEval')}</a>` : null}
       ${(ev.status === 'draft' && ev.author_id === me().id) || isAdmin() ? html`<button class="btn ghost danger" onClick=${del}>${Icon('trash', 16)}</button>` : null}
     </div>

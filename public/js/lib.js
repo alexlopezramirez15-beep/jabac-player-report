@@ -204,6 +204,7 @@ export function Progress({ value, label }) {
   return html`<div class="progress" title=${label || v + '%'}><div style=${`width:${v}%;background:${v >= 100 ? 'var(--lv4)' : v >= 50 ? 'var(--ink)' : 'var(--lv2)'}`}></div></div>`;
 }
 export function StatusBadge({ status }) {
+  if (status === 'submitted' || status === 'validated') return null; // informe acabat: sense etiqueta
   return html`<span class=${'badge st-' + (status || 'none')}>${t('st_' + (status || 'none'))}</span>`;
 }
 export function Empty({ text, children }) { return html`<div class="empty">${Icon('inbox')}<p>${text || t('empty')}</p>${children}</div>`; }
