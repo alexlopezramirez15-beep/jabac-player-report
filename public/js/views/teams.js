@@ -1,6 +1,7 @@
 import { html, useState, useEffect, useMemo, sb, q, t, toast, useRefs, useAsync, Loading, Modal, Field, Select, Icon, Tabs, Progress, StatusBadge, PlayerPhoto, Empty, fmtDate, fmtDateTime, fullName, isAdmin, isManager, isCoord, me, go, posLabel, templateForTeam, latestVersion, getVersion, COORD_EMBED, coordNames, teamCoordIds, isTeamCoord, GkBadge, isGK, Radar, Legend, axesFor, teamAverage, ScorePill, daysUntil, cls, logAction, canEditEval, titleCase, downloadFile, store, isCoach, deletePlayerEverywhere } from '../lib.js';
 import { loadWorkspace, requestStatus } from './data.js';
 import { PlayerForm } from './player.js';
+import { JoinTeam } from './coach.js';
 
 export function TeamsView() {
   const refs = useRefs();
@@ -8,12 +9,13 @@ export function TeamsView() {
   const seasonId = season || refs?.currentSeason?.id;
   const [cat, setCat] = useState(null);
   const [ws, reload] = useAsync(() => refs ? loadWorkspace({ seasonId }) : Promise.resolve(null), [refs, seasonId]);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(false); const [joining, setJoining] = useState(false);
   if (!refs || ws.loading || !ws.data) return html`<${Loading} />`;
   const teams = ws.data.teams.filter((tm) => !cat || tm.category_id === cat)
     .sort((a, b) => (a.categories?.sort_order ?? 99) - (b.categories?.sort_order ?? 99) || a.name.localeCompare(b.name));
   return html`<div class="page">
-    <div class="page-head"><h1>${t('teams')}</h1>${isManager() ? html`<button class="btn primary" onClick=${() => setCreating(true)}>${Icon('plus')} ${t('newTeam')}</button>` : null}</div>
+    <div class="page-head"><h1>${t('teams')}</h1><div class="btn-row">${!isAdmin() ? html`<button class="btn" onClick=${() => setJoining(true)}>${Icon('key')} ${t('addTeamCode')}</button>` : null}${isManager() ? html`<button class="btn primary" onClick=${() => setCreating(true)}>${Icon('plus')} ${t('newTeam')}</button>` : null}</div></div>
+    ${joining ? html`<${JoinTeam} onClose=${() => setJoining(false)} onDone=${() => { setJoining(false); reload(); }} />` : null}
     <div class="filters">
       <${Select} value=${seasonId} onChange=${setSeason} options=${refs.seasons.map((s) => ({ value: s.id, label: s.name }))} />
       <${Select} value=${cat} onChange=${setCat} placeholder=${t('category') + ': ' + t('all')} options=${refs.categories.map((c) => ({ value: c.id, label: c.name }))} />
@@ -123,7 +125,7 @@ function Roster({ team, roster, evaluations, manage, refs, reload }) {
   const last = (pid) => evaluations.filter((e) => e.player_id === pid && ['submitted', 'validated'].includes(e.status)).slice(-1)[0];
   const remove = async (r) => { if (await deletePlayerEverywhere(r.players)) reload(); };
   return html`<section class="card flush">
-    ${manage || isCoach() ? html`<div class="card-tools"><button class="btn primary sm" onClick=${() => setAdding(true)}>${Icon('plus')} ${t('addPlayer')}</button><button class="btn sm" onClick=${() => setImporting(true)}>${Icon('upload')} ${t('importPlayers')}</button></div>` : null}
+    ${manage || isCoach() || team.team_coaches?.some((c) => c.coach_id === me().id) ? html`<div class="card-tools"><button class="btn primary sm" onClick=${() => setAdding(true)}>${Icon('plus')} ${t('addPlayer')}</button><button class="btn sm" onClick=${() => setImporting(true)}>${Icon('upload')} ${t('importPlayers')}</button></div>` : null}
     ${active.length ? html`<div class="table-wrap"><table class="table">
       <thead><tr><th></th><th>#</th><th>${t('player')}</th><th class="hide-sm">${t('position')}</th><th class="hide-sm">${t('birthDate')}</th><th>${t('overall')}</th><th></th></tr></thead>
       <tbody>${active.map((r) => { const e = last(r.player_id); return html`<tr>

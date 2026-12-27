@@ -107,7 +107,7 @@ export function CoachHome({ gkOnly = false }) {
   </div>`;
 }
 
-function JoinTeam({ onClose, onDone }) {
+export function JoinTeam({ onClose, onDone }) {
   const [code, setCode] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const go_ = async (e) => {
     e.preventDefault(); setBusy(true); setErr('');
