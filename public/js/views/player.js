@@ -4,7 +4,10 @@ import { POSITIONS } from '../i18n.js';
 export function PlayersView() {
   const refs = useRefs();
   const [s, setS] = useState(''); const [cat, setCat] = useState(null); const [pos, setPos] = useState(null); const [showArch, setShowArch] = useState(false);
-  const [st] = useAsync(() => q(sb.from('players').select('*, player_teams(active, dorsal, team_id, teams(name, category_id, seasons(name)))').order('last_name').limit(2000)), []);
+  const [st, reload] = useAsync(() => q(sb.from('players').select('*, player_teams(active, dorsal, team_id, teams(name, category_id, seasons(name)))').order('last_name').limit(2000)), []);
+  const [adding, setAdding] = useState(false);
+  const [myTeams] = useAsync(() => q(sb.from('teams').select('id, name, coordinator_id, team_coordinators(coordinator_id), team_coaches(coach_id), categories(sort_order)').order('name')), []);
+  const addTeams = (myTeams.data || []).filter((tm) => isAdmin() || tm.coordinator_id === me().id || tm.team_coordinators?.some((c) => c.coordinator_id === me().id) || tm.team_coaches?.some((c) => c.coach_id === me().id));
   if (!refs || st.loading) return html`<${Loading} />`;
   const term = s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const list = (st.data || []).filter((p) => (showArch || !p.archived)
@@ -12,7 +15,8 @@ export function PlayersView() {
     && (!pos || p.main_position === pos)
     && (!cat || p.player_teams.some((x) => x.active && x.teams?.category_id === cat)));
   return html`<div class="page">
-    <div class="page-head"><h1>${t('players')}</h1><span class="muted">${list.length}</span></div>
+    <div class="page-head"><div><h1>${t('players')}</h1><span class="muted">${list.length}</span></div>${addTeams.length ? html`<button class="btn primary" onClick=${() => setAdding(true)}>${Icon('plus')} ${t('addPlayer')}</button>` : null}</div>
+    ${adding ? html`<${PlayerForm} refs=${refs} teams=${addTeams} onClose=${() => setAdding(false)} onSaved=${(id) => { setAdding(false); go('/player/' + id); }} />` : null}
     <div class="filters">
       <input type="search" placeholder=${t('search')} value=${s} onInput=${(e) => setS(e.target.value)} class="grow-input" />
       <${Select} value=${cat} onChange=${setCat} placeholder=${t('category') + ': ' + t('all')} options=${refs.categories.map((c) => ({ value: c.id, label: c.name }))} />
@@ -24,11 +28,14 @@ export function PlayersView() {
   </div>`;
 }
 
-export function PlayerForm({ refs, player, teamId, onClose, onSaved }) {
+export function PlayerForm({ refs, player, teamId: teamId0, teams, onClose, onSaved }) {
+  const [teamId, setTeamId] = useState(teamId0 || (teams?.length === 1 ? teams[0].id : null));
   const [f, setF] = useState(player ? { ...player } : { secondary_positions: [], joined_season_id: refs.currentSeason?.id, player_type: 'player' });
   const [dorsal, setDorsal] = useState(''); const [file, setFile] = useState(null); const [busy, setBusy] = useState(false);
   const save = async (e) => {
-    e.preventDefault(); setBusy(true);
+    e.preventDefault();
+    if (!player && teams && !teamId) { toast(t('selectTeam'), 'error'); return; }
+    setBusy(true);
     try {
       const row = { player_type: f.player_type === 'goalkeeper' ? 'goalkeeper' : 'player', first_name: f.first_name.trim(), last_name: (f.last_name || '').trim(), birth_date: f.birth_date || null, main_position: f.main_position || null, secondary_positions: f.secondary_positions || [], dominant_foot: f.dominant_foot || null, joined_season_id: f.joined_season_id || null };
       let id = player?.id;
@@ -41,13 +48,14 @@ export function PlayerForm({ refs, player, teamId, onClose, onSaved }) {
         if (error) toast(error.message, 'error'); else { if (player?.photo_path) await sb.storage.from('player-photos').remove([player.photo_path]); await q(sb.from('players').update({ photo_path: path }).eq('id', id)); }
       }
       toast(t('saved')); onSaved(id);
-    } finally { setBusy(false); }
+    } catch (err) { console.error(err); toast((err && err.message) || t('error'), 'error'); } finally { setBusy(false); }
   };
   const toggleSec = (k) => { const s = new Set(f.secondary_positions || []); s.has(k) ? s.delete(k) : s.add(k); setF({ ...f, secondary_positions: [...s] }); };
   return html`<${Modal} title=${player ? t('edit') : t('addPlayer')} onClose=${onClose}>
     <form class="form" onSubmit=${save}>
       <div class="row2"><${Field} label=${t('firstName')}><input value=${f.first_name || ''} onInput=${(e) => setF({ ...f, first_name: e.target.value })} required /></${Field}>
         <${Field} label=${t('lastName')}><input value=${f.last_name || ''} onInput=${(e) => setF({ ...f, last_name: e.target.value })} /></${Field}></div>
+      ${!player && teams ? html`<${Field} label=${t('team') + ' *'}><${Select} value=${teamId} onChange=${setTeamId} placeholder="—" options=${teams.map((x) => ({ value: x.id, label: x.name }))} required /></${Field}>` : null}
       <div>
         ${!player && teamId ? html`<${Field} label=${t('dorsal')}><input type="number" min="0" max="99" value=${dorsal} onInput=${(e) => setDorsal(e.target.value)} /></${Field}>` : html`<${Field} label=${t('joinedSeason')}><${Select} value=${f.joined_season_id} onChange=${(v) => setF({ ...f, joined_season_id: v })} placeholder="—" options=${refs.seasons.map((s) => ({ value: s.id, label: s.name }))} /></${Field}>`}</div>
       <div class="field"><span>${t('playerType')} *</span><div class="seg">${['player', 'goalkeeper'].map((k) => html`<button type="button" class=${cls('seg-btn', (f.player_type || 'player') === k && 'on')} onClick=${() => setF({ ...f, player_type: k, main_position: k === 'goalkeeper' ? 'GK' : (f.main_position === 'GK' ? null : f.main_position) })}>${t('type_' + k)}</button>`)}</div></div>

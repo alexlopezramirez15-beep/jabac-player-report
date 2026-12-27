@@ -615,3 +615,7 @@ textarea.internal { background: #fbfaf5; border-style: dashed; }
 .page-head > .btn { align-self: center; }
 .eval-foot .big-save { min-width: 180px; min-height: 46px; font-size: 16px; }
 @media (max-width: 560px) { .eval-foot .big-save { flex: 1 1 auto; min-width: 0; } }
+/* modal al mòbil: alçada real visible i botó de desar sempre a la vista */
+.modal { max-height: calc(100dvh - 32px); }
+.modal-body > form > .form-actions { position: sticky; bottom: -18px; background: #fff; margin: 6px -20px -18px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+@media (max-width: 560px) { .modal-bg { align-items: end; padding: 8px; } .modal { max-height: calc(100dvh - 16px); } }
